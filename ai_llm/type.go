@@ -1,0 +1,59 @@
+package ai_llm
+
+import (
+	"fmt"
+	"math"
+	"time"
+
+	"github.com/tidwall/gjson"
+)
+
+// Individual server
+type LlmServer struct {
+	Name                  string
+	Alias                 []string
+	ServerUrl             string
+	ServerType            string
+	DefaultLanguageModel  string
+	DefaultEmbeddingModel string
+	ApiKeyVariable        string // Environment variable that holds the key
+}
+
+// Toplevel context for a specific LLM. This interface represents the abstraction of a specific LLM server type and instance.
+type LlmContext interface {
+	ServerUrl(uri string) string                                               // Construct a full URL to a given uri.
+	LanguageModel() string                                                     // Model to use
+	EmbeddingModel() string                                                    // Embedding model to use
+	Completion(request string) (*gjson.Result, error)                          // Performs a prompt completion.
+	Embeddings(content string) ([]float64, error)                              // Performs an embeddings query.
+	ApiKey() (string, error)                                                   // Returns the specific API key.
+	RawApi(method string, uri string, inputJson []byte) (*gjson.Result, error) // Run a raw API call and print result.
+}
+
+type GaspAllEmbs struct {
+	Embeddings []GaspEmb `json:"embeddings"`
+}
+
+type GaspEmb struct {
+	RelativePath    string    `json:"relativePath"`
+	Hash            string    `json:"hash"`
+	Server          string    `json:"server"`
+	Model           string    `json:"model"`
+	CalculationTime time.Time `json:"calculationTime"`
+	Embeddings      []float64 `json:"embeddings"`
+}
+
+func EuclidianDistance(x []float64, y []float64) (float64, error) {
+	sum := 0.0
+	if len(x) != len(y) {
+		return -1, fmt.Errorf("vectors must have the same length")
+	}
+	for i := 0; i < len(x); i++ {
+		sum += (x[i] - y[i]) * (x[i] - y[i])
+	}
+	return math.Sqrt(sum), nil
+}
+
+func (src *GaspEmb) EuclidianDistance(dest []float64) (float64, error) {
+	return EuclidianDistance(src.Embeddings, dest)
+}
