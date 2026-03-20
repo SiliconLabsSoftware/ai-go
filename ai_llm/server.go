@@ -11,15 +11,6 @@ import (
 // is the first one in the list.
 var allServers = []*LlmServer{
 	{
-		Name:                  "litellm",
-		Alias:                 []string{"l"},
-		ServerUrl:             "https://litellm.silabs.net",
-		ServerType:            "vllm",
-		DefaultLanguageModel:  "o3",
-		DefaultEmbeddingModel: "databricks-gte-large-en",
-		ApiKeyVariable:        "LITELLM_SILABS_NET",
-	},
-	{
 		Name:                  "litellm-aus",
 		Alias:                 []string{"a"},
 		ServerUrl:             "https://litellm-aus.silabs.net",
@@ -27,6 +18,15 @@ var allServers = []*LlmServer{
 		DefaultLanguageModel:  "o3",
 		DefaultEmbeddingModel: "databricks-gte-large-en",
 		ApiKeyVariable:        "LITELLM_AUS_SILABS_NET",
+	},
+	{
+		Name:                  "litellm",
+		Alias:                 []string{"l"},
+		ServerUrl:             "https://litellm.silabs.net",
+		ServerType:            "vllm",
+		DefaultLanguageModel:  "o3",
+		DefaultEmbeddingModel: "databricks-gte-large-en",
+		ApiKeyVariable:        "LITELLM_SILABS_NET",
 	},
 	{
 		Name:                  "prod",
