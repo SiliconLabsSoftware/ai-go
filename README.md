@@ -1,5 +1,91 @@
-# Go AI library
+# ai-go
 
 [![Go](https://github.com/SiliconLabsSoftware/ai-go/actions/workflows/go.yml/badge.svg)](https://github.com/SiliconLabsSoftware/ai-go/actions/workflows/go.yml)
 
-Reusable Go library for internal work with GenAI
+Go module **`silabs/ai`** for calling Silicon Labs–hosted LLM gateways from internal tools and services. It wraps OpenAI-compatible HTTP APIs (chat completions and embeddings), centralizes known server endpoints and default models, and ships small helpers for parsing responses and building file-edit prompts.
+
+## Packages
+
+| Package    | Role |
+|------------|------|
+| **`ai_llm`** | Server registry, `LlmContext` abstraction, vLLM/OpenAI-style client (completions, embeddings, raw JSON calls), embedding structs, and vector distance helpers. |
+| **`ai_util`**  | CLI-oriented helpers: print prompts/responses/embeddings, extract message content from completion JSON, and multi-file “apply this instruction” prompt builders. |
+
+## Requirements
+
+- Go version as specified in [`go.mod`](go.mod) (currently **1.25.6**).
+- Runtime dependency: [`github.com/tidwall/gjson`](https://github.com/tidwall/gjson) for parsing API responses.
+
+## Configuration and API keys
+
+Each built-in server expects its API key in a dedicated environment variable (see `LlmServer.ApiKeyVariable` in code). Typical names include `LITELLM_AUS_SILABS_NET`, `LITELLM_SILABS_NET`, and `LITELLM_API_KEY_PROD`, depending on which endpoint you select.
+
+`CreateServerContext` resolves a server by **name** or **alias** and returns a context that reads the key from the matching variable. If you pass empty strings for models, the server’s defaults (language + embedding) are used.
+
+To list all registered servers, URLs, defaults, and expected env vars at runtime, call `ai_llm.PrintServers()`.
+
+## Core API (`ai_llm`)
+
+- **`DefaultServer()`** — first entry in the built-in server list (also the default when tooling does not pass `--server`).
+- **`CreateServerContext(server, languageModel, embeddingModel)`** — returns an `LlmContext` for supported `ServerType` values (currently **`vllm`** / OpenAI-compatible).
+- **`LlmContext`**:
+  - **`Completion(request)`** — single user message, non-streaming chat completion; returns `*gjson.Result`.
+  - **`Embeddings(content)`** — text embedding vector as `[]float64`.
+  - **`RawApi(method, uri, inputJson)`** — authenticated request to a path under the server base URL (same error handling as the high-level calls).
+  - **`ServerUrl(uri)`**, **`LanguageModel()`**, **`EmbeddingModel()`**, **`ApiKey()`** — wiring and introspection.
+
+HTTP calls use a package-level timeout (default **600** seconds); adjust with `SetHttpTimeoutSeconds` / read with `HttpTimeoutSeconds`.
+
+Embedding extraction from JSON uses **`ExtractEmbeddings`** on a `gjson.Result` shaped like OpenAI’s embeddings response.
+
+Types **`GaspEmb`** / **`GaspAllEmbs`** hold cached embedding metadata (path, hash, server, model, timestamp, vector). **`EuclidianDistance`** compares embedding vectors (and **`GaspEmb.EuclidianDistance`** compares a stored vector to another).
+
+## Helpers (`ai_util`)
+
+- **`ExtractResponses`** / **`ExtractFullResponse`** — pull `choices[].message.content` from completion responses.
+- **`PrintResponse`**, **`PrintPrompt`**, **`PrintEmbeddingData`**, **`PrintEmbeddings`** — formatted logging for experiments and CLIs.
+- **`ModifySingleFile`** / **`ModifyMultipleFiles`** — read local files, wrap them in an instruction prompt, and call `LlmContext.Completion` (useful for batch or interactive “edit this file” flows).
+
+## Usage sketch
+
+```go
+import (
+    "fmt"
+    "silabs/ai/ai_llm"
+    "silabs/ai/ai_util"
+)
+
+func main() {
+    ctx, err := ai_llm.CreateServerContext("litellm-aus", "", "")
+    if err != nil {
+        panic(err)
+    }
+
+    resp, err := ctx.Completion("Say hello in one short sentence.")
+    if err != nil {
+        panic(err)
+    }
+    ai_util.PrintResponse(ctx, resp, true)
+
+    vec, err := ctx.Embeddings("example text")
+    if err != nil {
+        panic(err)
+    }
+    fmt.Printf("embedding dimensions: %d\n", len(vec))
+}
+```
+
+Set the API key environment variable for the chosen server before running.
+
+## Development
+
+```bash
+go build -v ./...
+go test ./...
+```
+
+CI runs the same targets on pushes and pull requests to `main`.
+
+## License / copyright
+
+See source file headers (e.g. `ai_llm/vllm.go`) for Silicon Labs copyright notices where applicable.

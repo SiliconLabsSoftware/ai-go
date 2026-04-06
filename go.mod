@@ -1,6 +1,6 @@
 module silabs/ai
 
-go 1.23.2
+go 1.25.6
 
 require github.com/tidwall/gjson v1.18.0
 
