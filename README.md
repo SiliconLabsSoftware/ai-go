@@ -86,6 +86,21 @@ go test ./...
 
 CI runs the same targets on pushes and pull requests to `main`.
 
+## Releases
+
+Releases are created by the [`release`](.github/workflows/release.yml) workflow when you push a **semantic-version tag** `vX.Y.Z` (digits only, e.g. `v1.2.3`).
+
+1. **Set the version** in the root [`VERSION`](VERSION) file to `X.Y.Z` (no `v` prefix). The workflow compares this value to the tag: if they differ, the job fails and no GitHub release is created.
+2. **Commit** the `VERSION` update (with any other release changes) on the branch you intend to tag.
+3. **Create and push the tag** from that commit, for example:
+   ```bash
+   git tag v1.2.3
+   git push origin v1.2.3
+   ```
+4. **Release notes** are filled in automatically: commit subjects from the previous highest `vX.Y.Z` tag up to the new tag (chronological order), or the full history to the tag if there is no prior semver tag.
+
+The current version recorded in `VERSION` is the source of truth for what tag you must push next.
+
 ## License / copyright
 
 See source file headers (e.g. `ai_llm/vllm.go`) for Silicon Labs copyright notices where applicable.
