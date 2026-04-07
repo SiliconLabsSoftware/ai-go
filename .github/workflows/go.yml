@@ -13,13 +13,14 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-go@v5
+      - name: '🐹 Set up Go'
+        uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
           cache: true
 
-      - name: Build all packages
+      - name: 🛠️ Build all packages
         run: go build -v ./...
 
-      - name: Run all unit tests
+      - name: 🩺 Run all unit tests
         run: go test ./...
