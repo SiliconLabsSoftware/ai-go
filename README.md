@@ -2,7 +2,7 @@
 
 [![Go](https://github.com/SiliconLabsSoftware/ai-go/actions/workflows/go.yml/badge.svg)](https://github.com/SiliconLabsSoftware/ai-go/actions/workflows/go.yml)
 
-Go module **`silabs/ai`** for calling Silicon Labs–hosted LLM gateways from internal tools and services. It wraps OpenAI-compatible HTTP APIs (chat completions and embeddings), centralizes known server endpoints and default models, and ships small helpers for parsing responses and building file-edit prompts.
+Go module **`github.com/SiliconLabsSoftware/ai-go`** for calling Silicon Labs–hosted LLM gateways from internal tools and services. It wraps OpenAI-compatible HTTP APIs (chat completions and embeddings), centralizes known server endpoints and default models, and ships small helpers for parsing responses and building file-edit prompts.
 
 ## Packages
 
@@ -51,8 +51,9 @@ Types **`GaspEmb`** / **`GaspAllEmbs`** hold cached embedding metadata (path, ha
 ```go
 import (
     "fmt"
-    "silabs/ai/ai_llm"
-    "silabs/ai/ai_util"
+
+    "github.com/SiliconLabsSoftware/ai-go/ai_llm"
+    "github.com/SiliconLabsSoftware/ai-go/ai_util"
 )
 
 func main() {

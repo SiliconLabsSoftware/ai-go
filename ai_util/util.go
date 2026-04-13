@@ -4,7 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
-	"silabs/ai/ai_llm"
+	"github.com/SiliconLabsSoftware/ai-go/ai_llm"
 	"strings"
 
 	"github.com/tidwall/gjson"
