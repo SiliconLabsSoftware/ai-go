@@ -1,4 +1,4 @@
-module silabs/ai
+module github.com/SiliconLabsSoftware/ai-go
 
 go 1.25.6
 
