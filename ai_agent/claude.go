@@ -1,0 +1,218 @@
+/*
+Copyright © 2026 Silicon Labs
+Author: timotej.ecimovic@silabs.com
+*/
+
+package agent
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+
+	"github.com/SiliconLabsSoftware/util-go/w_dev"
+	"github.com/SiliconLabsSoftware/util-go/w_go"
+)
+
+const claudeSetupUrl = "https://claude.ai/install.sh"
+
+type ClaudeAgent struct {
+	name            string
+	configuredAgent ConfiguredAgent
+}
+
+func (c *ClaudeAgent) ConfiguredAgent() ConfiguredAgent {
+	return c.configuredAgent
+}
+
+func (c *ClaudeAgent) Prompt(prompt string, workingDirectory string, f *w_go.FeedbackStyle) (string, error) {
+	return "", nil
+}
+
+func (c *ClaudeAgent) Name() string {
+	return c.name
+}
+
+func (c *ClaudeAgent) Setup(f *w_go.FeedbackStyle) error {
+	return w_dev.CurlAndPipeToShell(claudeSetupUrl)
+}
+
+func (c *ClaudeAgent) Version() (string, error) {
+	fullCmd, err := c.configuredAgent.FullPathBinary()
+	if err != nil {
+		return "", err
+	}
+
+	cmd := exec.Command(fullCmd, "--version")
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
+// claudeConfigPath returns the user Claude config path (~/.claude.json).
+// User-scoped MCP servers are stored in the top-level mcpServers field.
+func claudeConfigPath() (string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(home, ".claude.json"), nil
+}
+
+func (c *ClaudeAgent) ListMcpServers() ([]*McpServer, error) {
+	path, err := claudeConfigPath()
+	if err != nil {
+		return nil, err
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return []*McpServer{}, nil
+		}
+		return nil, err
+	}
+	var root map[string]interface{}
+	if err := json.Unmarshal(data, &root); err != nil {
+		return nil, err
+	}
+	mcpVal, ok := root["mcpServers"]
+	if !ok || mcpVal == nil {
+		return []*McpServer{}, nil
+	}
+	mcpMap, ok := mcpVal.(map[string]interface{})
+	if !ok {
+		return []*McpServer{}, nil
+	}
+	var out []*McpServer
+	for name, entryVal := range mcpMap {
+		entry, ok := entryVal.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		typ, _ := entry["type"].(string)
+		switch typ {
+		case "http":
+			if url, _ := entry["url"].(string); url != "" {
+				s := &McpServer{Name: name, Type: HTTP, Url: url}
+				if hdrs, ok := entry["headers"].(map[string]interface{}); ok {
+					flat := make(map[string]string, len(hdrs))
+					for k, v := range hdrs {
+						if sv, ok := v.(string); ok {
+							flat[k] = sv
+						}
+					}
+					s.HttpHeaders = httpHeadersFromMap(flat)
+				}
+				out = append(out, s)
+			}
+		case "stdio":
+			if cmd, _ := entry["command"].(string); cmd != "" {
+				var args []string
+				if argsVal, ok := entry["args"].([]interface{}); ok {
+					for _, v := range argsVal {
+						if s, ok := v.(string); ok {
+							args = append(args, s)
+						}
+					}
+				}
+				fullCmd := cmd
+				if len(args) > 0 {
+					fullCmd = cmd + " " + strings.Join(args, " ")
+				}
+				out = append(out, &McpServer{Name: name, Type: STDIN, Command: fullCmd})
+			}
+		}
+	}
+	return out, nil
+}
+
+func (c *ClaudeAgent) AddMcpServer(name string, server *McpServer) error {
+	key := name
+	if server.Name != "" {
+		key = server.Name
+	}
+	if key == "" {
+		return fmt.Errorf("MCP server name is required")
+	}
+	path, err := claudeConfigPath()
+	if err != nil {
+		return err
+	}
+
+	var root map[string]interface{}
+	data, err := os.ReadFile(path)
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if err == nil {
+		if err := json.Unmarshal(data, &root); err != nil {
+			return err
+		}
+	}
+	if root == nil {
+		root = make(map[string]interface{})
+	}
+	mcpVal, _ := root["mcpServers"]
+	mcpMap, _ := mcpVal.(map[string]interface{})
+	if mcpMap == nil {
+		mcpMap = make(map[string]interface{})
+		root["mcpServers"] = mcpMap
+	}
+
+	var entry map[string]interface{}
+	switch server.Type {
+	case HTTP:
+		entry = map[string]interface{}{
+			"type": "http",
+			"url":  server.Url,
+		}
+		if h := httpHeadersToMap(server.HttpHeaders); h != nil {
+			entry["headers"] = h
+		}
+	case STDIN:
+		cmd := strings.TrimSpace(server.Command)
+		if cmd == "" {
+			return fmt.Errorf("MCP server command is required for stdio type")
+		}
+		parts := strings.Split(cmd, " ")
+		entry = map[string]interface{}{
+			"type":    "stdio",
+			"command": parts[0],
+			"args":    parts[1:],
+		}
+	default:
+		return fmt.Errorf("unsupported MCP server type: %s", server.Type)
+	}
+	mcpMap[key] = entry
+
+	out, err := json.MarshalIndent(root, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, out, 0644)
+}
+
+func claudeAgentEnvVarDocs() []EnvVarDoc {
+	return nil
+}
+
+func claudeAgentSummary() string {
+	return "Integrates with the Anthropic Claude CLI (`claude` binary) for version, setup, and MCP configuration. Prompt execution is not yet wired in Gavel."
+}
+
+func claudeAgentNotes() string {
+	return "Gavel does not read Claude-specific environment variables. MCP and CLI configuration use ~/.claude.json as implemented in this codebase."
+}
+
+func activateClaudeAgent(ca ConfiguredAgent) ActiveAgent {
+	x := &ClaudeAgent{
+		name:            "Claude",
+		configuredAgent: ca,
+	}
+	return x
+}

@@ -1,0 +1,222 @@
+/*
+Copyright © 2026 Silicon Labs
+Author: timotej.ecimovic@silabs.com
+*/
+
+package agent
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+
+	"github.com/SiliconLabsSoftware/util-go/w_dev"
+	"github.com/SiliconLabsSoftware/util-go/w_go"
+)
+
+// This file contains Copilot integrations.
+
+const copilotSetupUrl = "https://gh.io/copilot-install"
+
+type CopilotAgent struct {
+	name            string
+	configuredAgent ConfiguredAgent
+}
+
+func (c *CopilotAgent) ConfiguredAgent() ConfiguredAgent {
+	return c.configuredAgent
+}
+
+func (c *CopilotAgent) Prompt(prompt string, workingDirectory string, f *w_go.FeedbackStyle) (string, error) {
+	args := []string{"--yolo"}
+	args = append(args, copilotModelCLIArgs()...)
+	args = append(args, "-p", prompt)
+	cmd := exec.Command(c.configuredAgent.Binary, args...)
+	if workingDirectory != "" {
+		cmd.Dir = workingDirectory
+	}
+	fmt.Printf("%s Running Copilot CLI agent: %s %s\n", f.Emoji(w_go.EmojiBee), c.configuredAgent.Binary, strings.Join(args, " "))
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return string(out), err
+	}
+	return string(out), nil
+}
+
+func (c *CopilotAgent) Version() (string, error) {
+	fullCmd, err := c.configuredAgent.FullPathBinary()
+	if err != nil {
+		return "", err
+	}
+	cmd := exec.Command(fullCmd, "-v")
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
+func (c *CopilotAgent) Setup(f *w_go.FeedbackStyle) error {
+	return w_dev.CurlAndPipeToShell(copilotSetupUrl)
+}
+
+func (c *CopilotAgent) Name() string {
+	return c.name
+}
+
+// copilotMcpConfig matches ~/.copilot/mcp-config.json (see --additional-mcp-config and --config-dir in copilot CLI).
+type copilotMcpConfig struct {
+	Servers map[string]copilotMcpServerEntry `json:"servers"`
+}
+
+type copilotMcpServerEntry struct {
+	Type    string            `json:"type,omitempty"`
+	URL     string            `json:"url,omitempty"`
+	Tools   string            `json:"tools,omitempty"`
+	Command string            `json:"command,omitempty"`
+	Args    []string          `json:"args,omitempty"`
+	Headers map[string]string `json:"headers,omitempty"`
+}
+
+func (c *CopilotAgent) copilotMcpPath() (string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(home, ".copilot", "mcp-config.json"), nil
+}
+
+func (c *CopilotAgent) ListMcpServers() ([]*McpServer, error) {
+	path, err := c.copilotMcpPath()
+	if err != nil {
+		return nil, err
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return []*McpServer{}, nil
+		}
+		return nil, err
+	}
+	var cfg copilotMcpConfig
+	if err := json.Unmarshal(data, &cfg); err != nil {
+		return nil, err
+	}
+	if cfg.Servers == nil {
+		return []*McpServer{}, nil
+	}
+	var out []*McpServer
+	for name, entry := range cfg.Servers {
+		if entry.URL != "" {
+			out = append(out, &McpServer{Name: name, Type: HTTP, Url: entry.URL, HttpHeaders: httpHeadersFromMap(entry.Headers)})
+			continue
+		}
+		if entry.Command != "" {
+			cmd := entry.Command
+			if len(entry.Args) > 0 {
+				cmd = cmd + " " + strings.Join(entry.Args, " ")
+			}
+			out = append(out, &McpServer{Name: name, Type: STDIN, Command: cmd})
+		}
+	}
+	return out, nil
+}
+
+func (c *CopilotAgent) AddMcpServer(name string, server *McpServer) error {
+	key := name
+	if server.Name != "" {
+		key = server.Name
+	}
+	if key == "" {
+		return fmt.Errorf("MCP server name is required")
+	}
+	path, err := c.copilotMcpPath()
+	if err != nil {
+		return err
+	}
+	copilotDir := filepath.Dir(path)
+
+	var cfg copilotMcpConfig
+	data, err := os.ReadFile(path)
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if err == nil {
+		if err := json.Unmarshal(data, &cfg); err != nil {
+			return err
+		}
+	}
+	if cfg.Servers == nil {
+		cfg.Servers = make(map[string]copilotMcpServerEntry)
+	}
+
+	var entry copilotMcpServerEntry
+	switch server.Type {
+	case HTTP:
+		entry = copilotMcpServerEntry{Type: "http", URL: server.Url, Tools: "*", Headers: httpHeadersToMap(server.HttpHeaders)}
+	case STDIN:
+		parts := strings.Fields(server.Command)
+		if len(parts) == 0 {
+			return fmt.Errorf("command is required for type %s", STDIN)
+		}
+		entry = copilotMcpServerEntry{Command: parts[0]}
+		if len(parts) > 1 {
+			entry.Args = parts[1:]
+		}
+	default:
+		return fmt.Errorf("unsupported MCP server type: %s", server.Type)
+	}
+	cfg.Servers[key] = entry
+
+	out, err := json.MarshalIndent(cfg, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(copilotDir, 0755); err != nil {
+		return err
+	}
+	return os.WriteFile(path, out, 0644)
+}
+
+// copilotModelCLIArgs returns extra argv fragments for the Copilot CLI when COPILOT_MODEL is set.
+func copilotModelCLIArgs() []string {
+	m := strings.TrimSpace(os.Getenv("COPILOT_MODEL"))
+	if m == "" {
+		return nil
+	}
+	return []string{"--model", m}
+}
+
+func copilotAgentEnvVarDocs() []EnvVarDoc {
+	return []EnvVarDoc{
+		{
+			Name:        "COPILOT_GITHUB_TOKEN",
+			Required:    true,
+			Description: "GitHub token for the Copilot CLI. Gavel does not read this variable in Go code; it must be present in the process environment so the spawned `copilot` binary can authenticate (for example in CI).",
+		},
+		{
+			Name:        "COPILOT_MODEL",
+			Required:    false,
+			Description: "If set, Gavel passes `--model <value>` to the `copilot` binary on each prompt. Unset leaves the CLI default model.",
+		},
+	}
+}
+
+func copilotAgentSummary() string {
+	return "Invokes the GitHub Copilot CLI (`copilot` binary) in non-interactive mode to run prompts in a project directory."
+}
+
+func copilotAgentNotes() string {
+	return "Set COPILOT_GITHUB_TOKEN for non-interactive authentication when running through Gavel (for example in CI). Gavel forwards the current environment to the Copilot CLI. Interactive GitHub auth may still apply when working locally; see GitHub documentation."
+}
+
+func activateCopilotAgent(ca ConfiguredAgent) ActiveAgent {
+	x := &CopilotAgent{
+		name:            "Github Copilot",
+		configuredAgent: ca,
+	}
+	return x
+}
