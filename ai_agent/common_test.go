@@ -1,4 +1,4 @@
-package agent
+package ai_agent
 
 import (
 	"sort"

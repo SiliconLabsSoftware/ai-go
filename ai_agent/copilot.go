@@ -3,7 +3,7 @@ Copyright © 2026 Silicon Labs
 Author: timotej.ecimovic@silabs.com
 */
 
-package agent
+package ai_agent
 
 import (
 	"encoding/json"

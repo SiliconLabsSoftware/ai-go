@@ -2,7 +2,7 @@
 Copyright © 2026 Silicon Labs
 */
 
-package agent
+package ai_agent
 
 import "fmt"
 
