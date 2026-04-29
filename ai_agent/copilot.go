@@ -20,12 +20,25 @@ import (
 // This file contains Copilot integrations.
 
 const copilotSetupUrl = "https://gh.io/copilot-install"
-const copilotBinary = "copilot"
-const copilotInstallLocation = "~/.local/bin/"
 
 type CopilotAgent struct {
 	name  string
 	agent AvailableAgent
+}
+
+func copilotBinaryPath() string {
+	const copilotBinary = "copilot"
+	const copilotInstallLocation = "~/.local/bin/"
+
+	// concoct a full path out of this
+	if strings.HasPrefix(copilotInstallLocation, "~") {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return copilotBinary // fallback to just the binary name, hoping it's in PATH
+		}
+		return filepath.Join(home, copilotInstallLocation[1:], copilotBinary)
+	}
+	return filepath.Join(copilotInstallLocation, copilotBinary)
 }
 
 func (c *CopilotAgent) ConfiguredAgent() AvailableAgent {
@@ -36,11 +49,11 @@ func (c *CopilotAgent) Prompt(prompt string, workingDirectory string, f *w_go.Fe
 	args := []string{"--yolo"}
 	args = append(args, copilotModelCLIArgs()...)
 	args = append(args, "-p", prompt)
-	cmd := exec.Command(copilotBinary, args...)
+	cmd := exec.Command(copilotBinaryPath(), args...)
 	if workingDirectory != "" {
 		cmd.Dir = workingDirectory
 	}
-	fmt.Printf("%s Running Copilot CLI agent: %s %s\n", f.Emoji(w_go.EmojiBee), copilotBinary, strings.Join(args, " "))
+	fmt.Printf("%s Running Copilot CLI agent: %s %s\n", f.Emoji(w_go.EmojiBee), copilotBinaryPath(), strings.Join(args, " "))
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return string(out), err
@@ -49,7 +62,7 @@ func (c *CopilotAgent) Prompt(prompt string, workingDirectory string, f *w_go.Fe
 }
 
 func (c *CopilotAgent) Version() (string, error) {
-	cmd := exec.Command(copilotBinary, "-v")
+	cmd := exec.Command(copilotBinaryPath(), "-v")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return "", err
