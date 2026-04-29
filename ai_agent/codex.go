@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/SiliconLabsSoftware/util-go/w_dev"
 	"github.com/SiliconLabsSoftware/util-go/w_go"
 
 	"github.com/pelletier/go-toml/v2"
@@ -44,6 +45,8 @@ func (c *CodexAgent) Name() string {
 }
 
 func (c *CodexAgent) Setup(f *w_go.FeedbackStyle) error {
+	w_dev.NpmInstall("@openai/codex")
+
 	// Ensure local node_modules directory exists because some npm operations expect it.
 	if err := os.MkdirAll("node_modules", 0o755); err != nil {
 		return err
