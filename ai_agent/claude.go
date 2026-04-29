@@ -37,7 +37,7 @@ func (c *ClaudeAgent) Name() string {
 }
 
 func (c *ClaudeAgent) Setup(f *w_go.FeedbackStyle) error {
-	return w_dev.CurlAndPipeToShell(claudeSetupUrl)
+	return w_dev.NpmInstall("@anthropic-ai/claude-code")
 }
 
 func (c *ClaudeAgent) Version() (string, error) {
