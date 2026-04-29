@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/SiliconLabsSoftware/util-go/w_dev"
 	"github.com/SiliconLabsSoftware/util-go/w_go"
 )
 
@@ -44,15 +45,7 @@ func (c *OpenCodeAgent) Name() string {
 }
 
 func (c *OpenCodeAgent) Setup(f *w_go.FeedbackStyle) error {
-	// Ensure local node_modules directory exists because some npm operations expect it.
-	if err := os.MkdirAll("node_modules", 0o755); err != nil {
-		return err
-	}
-
-	// Run the official OpenCode installation script first so the binary is available. We use the npm mechanism.
-	cmd := exec.Command("npm", "install", "opencode-ai")
-	out, err := cmd.CombinedOutput()
-	f.Printf("%s\n", string(out))
+	err := w_dev.NpmInstall("opencode-ai")
 	if err != nil {
 		return err
 	}
