@@ -19,14 +19,6 @@ func TestCursorAgentName(t *testing.T) {
 	}
 }
 
-func TestCursorAgentConfiguredAgent(t *testing.T) {
-	c := newCursorAgent()
-	ca := c.ConfiguredAgent()
-	if ca.Binary != "agent" {
-		t.Errorf("Binary = %q, want %q", ca.Binary, "agent")
-	}
-}
-
 func TestCursorListMcpServersEmpty(t *testing.T) {
 	tmpDir := t.TempDir()
 	t.Setenv("HOME", tmpDir)

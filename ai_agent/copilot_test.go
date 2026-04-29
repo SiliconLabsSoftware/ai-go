@@ -19,14 +19,6 @@ func TestCopilotAgentName(t *testing.T) {
 	}
 }
 
-func TestCopilotAgentConfiguredAgent(t *testing.T) {
-	c := newCopilotAgent()
-	ca := c.ConfiguredAgent()
-	if ca.Binary != "copilot" {
-		t.Errorf("Binary = %q, want %q", ca.Binary, "copilot")
-	}
-}
-
 func TestCopilotListMcpServersEmpty(t *testing.T) {
 	tmpDir := t.TempDir()
 	t.Setenv("HOME", tmpDir)

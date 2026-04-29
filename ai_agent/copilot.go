@@ -20,25 +20,27 @@ import (
 // This file contains Copilot integrations.
 
 const copilotSetupUrl = "https://gh.io/copilot-install"
+const copilotBinary = "copilot"
+const copilotInstallLocation = "~/.local/bin/"
 
 type CopilotAgent struct {
-	name            string
-	configuredAgent ConfiguredAgent
+	name  string
+	agent AvailableAgent
 }
 
-func (c *CopilotAgent) ConfiguredAgent() ConfiguredAgent {
-	return c.configuredAgent
+func (c *CopilotAgent) ConfiguredAgent() AvailableAgent {
+	return c.agent
 }
 
 func (c *CopilotAgent) Prompt(prompt string, workingDirectory string, f *w_go.FeedbackStyle) (string, error) {
 	args := []string{"--yolo"}
 	args = append(args, copilotModelCLIArgs()...)
 	args = append(args, "-p", prompt)
-	cmd := exec.Command(c.configuredAgent.Binary, args...)
+	cmd := exec.Command(copilotBinary, args...)
 	if workingDirectory != "" {
 		cmd.Dir = workingDirectory
 	}
-	fmt.Printf("%s Running Copilot CLI agent: %s %s\n", f.Emoji(w_go.EmojiBee), c.configuredAgent.Binary, strings.Join(args, " "))
+	fmt.Printf("%s Running Copilot CLI agent: %s %s\n", f.Emoji(w_go.EmojiBee), copilotBinary, strings.Join(args, " "))
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return string(out), err
@@ -47,11 +49,7 @@ func (c *CopilotAgent) Prompt(prompt string, workingDirectory string, f *w_go.Fe
 }
 
 func (c *CopilotAgent) Version() (string, error) {
-	fullCmd, err := c.configuredAgent.FullPathBinary()
-	if err != nil {
-		return "", err
-	}
-	cmd := exec.Command(fullCmd, "-v")
+	cmd := exec.Command(copilotBinary, "-v")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return "", err
@@ -61,6 +59,10 @@ func (c *CopilotAgent) Version() (string, error) {
 
 func (c *CopilotAgent) Setup(f *w_go.FeedbackStyle) error {
 	return w_dev.CurlAndPipeToShell(copilotSetupUrl)
+}
+
+func (*CopilotAgent) PathAddition() string {
+	return ""
 }
 
 func (c *CopilotAgent) Name() string {
@@ -213,10 +215,10 @@ func copilotAgentNotes() string {
 	return "Set COPILOT_GITHUB_TOKEN for non-interactive authentication when running through Gavel (for example in CI). Gavel forwards the current environment to the Copilot CLI. Interactive GitHub auth may still apply when working locally; see GitHub documentation."
 }
 
-func activateCopilotAgent(ca ConfiguredAgent) ActiveAgent {
+func activateCopilotAgent(ca AvailableAgent) InstalledAgent {
 	x := &CopilotAgent{
-		name:            "Github Copilot",
-		configuredAgent: ca,
+		name:  "Github Copilot",
+		agent: ca,
 	}
 	return x
 }

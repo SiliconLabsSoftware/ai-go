@@ -31,14 +31,13 @@ type AgentCLIInfo struct {
 // GetAgentCLIInfo returns descriptive metadata for a registered agent key (e.g. "cursor", "dummy").
 func GetAgentCLIInfo(registryKey string) (AgentCLIInfo, error) {
 	ca := Agent(registryKey)
-	if ca.ActivationFunction == nil {
+	if ca.InstallationFunction == nil {
 		return AgentCLIInfo{}, fmt.Errorf("unknown agent: %s", registryKey)
 	}
 	return AgentCLIInfo{
 		RegistryKey: registryKey,
 		DisplayName: ca.Name,
-		DocURL:      ca.Url,
-		Binary:      ca.Binary,
+		DocURL:      ca.DocumentationUrl,
 		Enabled:     ca.IsEnabled,
 		Summary:     ca.Summary(),
 		EnvVars:     ca.EnvVarDocs(),

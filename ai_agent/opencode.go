@@ -17,27 +17,33 @@ import (
 	"github.com/SiliconLabsSoftware/util-go/w_go"
 )
 
+const opencodeBinary = "opencode"
+
 type OpenCodeAgent struct {
 	name            string
-	configuredAgent ConfiguredAgent
+	configuredAgent AvailableAgent
 }
 
-func (c *OpenCodeAgent) ConfiguredAgent() ConfiguredAgent {
+func (c *OpenCodeAgent) ConfiguredAgent() AvailableAgent {
 	return c.configuredAgent
 }
 
 func (c *OpenCodeAgent) Prompt(prompt string, workingDir string, f *w_go.FeedbackStyle) (string, error) {
-	args := []string{c.configuredAgent.Binary, "run", prompt}
+	args := []string{opencodeBinary, "run", prompt}
 	cmd := exec.Command("npx", args...)
 	if workingDir != "" {
 		cmd.Dir = workingDir
 	}
-	fmt.Printf("%s Running OpenCode agent: %s %s\n", f.Emoji(w_go.EmojiBee), c.configuredAgent.Binary, strings.Join(args, " "))
+	fmt.Printf("%s Running OpenCode agent: %s %s\n", f.Emoji(w_go.EmojiBee), opencodeBinary, strings.Join(args, " "))
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return string(out), err
 	}
 	return string(out), nil
+}
+
+func (*OpenCodeAgent) PathAddition() string {
+	return ""
 }
 
 func (c *OpenCodeAgent) Name() string {
@@ -135,12 +141,7 @@ func (c *OpenCodeAgent) Setup(f *w_go.FeedbackStyle) error {
 }
 
 func (c *OpenCodeAgent) Version() (string, error) {
-	cmd := exec.Command("npx", c.configuredAgent.Binary, "--version")
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		return "", err
-	}
-	return strings.TrimSpace(string(out)), nil
+	return npxRunVersion(opencodeBinary)
 }
 
 func opencodeAuthPath() (string, error) {
@@ -323,7 +324,7 @@ func opencodeAgentNotes() string {
 	return "Gavel only reads these variables during `gavel agent setup`, not during prompts. None are strictly required: setup skips missing pieces. For fully automated Silicon Labs LiteLLM auth and provider defaults, set all three. Otherwise configure OpenCode yourself (for example `opencode auth` and ~/.config/opencode/opencode.json)."
 }
 
-func activateOpenCodeAgent(ca ConfiguredAgent) ActiveAgent {
+func activateOpenCodeAgent(ca AvailableAgent) InstalledAgent {
 	x := &OpenCodeAgent{
 		name:            "Open Code",
 		configuredAgent: ca,

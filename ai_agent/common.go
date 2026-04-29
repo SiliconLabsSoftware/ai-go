@@ -7,8 +7,9 @@ package ai_agent
 
 import (
 	"fmt"
-	"path/filepath"
+	"os/exec"
 	"sort"
+	"strings"
 
 	"github.com/SiliconLabsSoftware/util-go/w_go"
 )
@@ -20,20 +21,18 @@ const CLAUDE = "claude"
 const OPENCODE = "opencode"
 const DUMMY = "dummy"
 
-type ConfiguredAgent struct {
-	Name               string
-	Url                string
-	Binary             string
-	BinaryLocation     string
-	IsEnabled          bool
-	ActivationFunction func(ca ConfiguredAgent) ActiveAgent
-	envVarDocs         func() []EnvVarDoc
-	summary            func() string
-	notes              func() string
+type AvailableAgent struct {
+	Name                 string
+	DocumentationUrl     string
+	IsEnabled            bool
+	InstallationFunction func(ca AvailableAgent) InstalledAgent
+	envVarDocs           func() []EnvVarDoc
+	summary              func() string
+	notes                func() string
 }
 
 // EnvVarDocs returns documented environment variables for `gavel agent info`.
-func (ca ConfiguredAgent) EnvVarDocs() []EnvVarDoc {
+func (ca AvailableAgent) EnvVarDocs() []EnvVarDoc {
 	if ca.envVarDocs == nil {
 		return nil
 	}
@@ -41,7 +40,7 @@ func (ca ConfiguredAgent) EnvVarDocs() []EnvVarDoc {
 }
 
 // Summary returns the short CLI description for `gavel agent info`.
-func (ca ConfiguredAgent) Summary() string {
+func (ca AvailableAgent) Summary() string {
 	if ca.summary == nil {
 		return ""
 	}
@@ -49,79 +48,67 @@ func (ca ConfiguredAgent) Summary() string {
 }
 
 // Notes returns CLI help text for `gavel agent info` (authentication and setup caveats).
-func (ca ConfiguredAgent) Notes() string {
+func (ca AvailableAgent) Notes() string {
 	if ca.notes == nil {
 		return ""
 	}
 	return ca.notes()
 }
 
-var agents = map[string]ConfiguredAgent{
+var agents = map[string]AvailableAgent{
 	CURSOR: {
-		Name:               "Cursor CLI agent",
-		Url:                "https://cursor.com/cli",
-		Binary:             "agent",
-		BinaryLocation:     "~/.local/bin/",
-		IsEnabled:          true,
-		ActivationFunction: activateCursorAgent,
-		envVarDocs:         cursorAgentEnvVarDocs,
-		summary:            cursorAgentSummary,
-		notes:              cursorAgentNotes,
+		Name:                 "Cursor CLI agent",
+		DocumentationUrl:     "https://cursor.com/cli",
+		IsEnabled:            true,
+		InstallationFunction: activateCursorAgent,
+		envVarDocs:           cursorAgentEnvVarDocs,
+		summary:              cursorAgentSummary,
+		notes:                cursorAgentNotes,
 	},
 	COPILOT: {
-		Name:               "Github Copilot CLI agent",
-		Url:                "https://github.com/features/copilot/cli",
-		Binary:             "copilot",
-		BinaryLocation:     "~/.local/bin/",
-		IsEnabled:          true,
-		ActivationFunction: activateCopilotAgent,
-		envVarDocs:         copilotAgentEnvVarDocs,
-		summary:            copilotAgentSummary,
-		notes:              copilotAgentNotes,
+		Name:                 "Github Copilot CLI agent",
+		DocumentationUrl:     "https://github.com/features/copilot/cli",
+		IsEnabled:            true,
+		InstallationFunction: activateCopilotAgent,
+		envVarDocs:           copilotAgentEnvVarDocs,
+		summary:              copilotAgentSummary,
+		notes:                copilotAgentNotes,
 	},
 	CODEX: {
-		Name:               "OpenAI Codex CLI agent",
-		Url:                "https://developers.openai.com/codex/cli/",
-		Binary:             "codex",
-		BinaryLocation:     "",
-		IsEnabled:          true,
-		ActivationFunction: activateCodexAgent,
-		envVarDocs:         codexAgentEnvVarDocs,
-		summary:            codexAgentSummary,
-		notes:              codexAgentNotes,
+		Name:                 "OpenAI Codex CLI agent",
+		DocumentationUrl:     "https://developers.openai.com/codex/cli/",
+		IsEnabled:            true,
+		InstallationFunction: activateCodexAgent,
+		envVarDocs:           codexAgentEnvVarDocs,
+		summary:              codexAgentSummary,
+		notes:                codexAgentNotes,
 	},
 	CLAUDE: {
-		Name:               "Anthropic Claude CLI agent",
-		Url:                "https://code.claude.com/docs/en/cli-reference",
-		Binary:             "claude",
-		BinaryLocation:     "~/.local/bin/",
-		IsEnabled:          true, // IT is blocking this
-		ActivationFunction: activateClaudeAgent,
-		envVarDocs:         claudeAgentEnvVarDocs,
-		summary:            claudeAgentSummary,
-		notes:              claudeAgentNotes,
+		Name:                 "Anthropic Claude CLI agent",
+		DocumentationUrl:     "https://code.claude.com/docs/en/cli-reference",
+		IsEnabled:            true, // IT is blocking this
+		InstallationFunction: activateClaudeAgent,
+		envVarDocs:           claudeAgentEnvVarDocs,
+		summary:              claudeAgentSummary,
+		notes:                claudeAgentNotes,
 	},
 	OPENCODE: {
-		Name:               "Open Code CLI agent",
-		Url:                "https://opencode.ai/install",
-		Binary:             "opencode",
-		BinaryLocation:     "",
-		IsEnabled:          true, // IT is blocking this
-		ActivationFunction: activateOpenCodeAgent,
-		envVarDocs:         opencodeAgentEnvVarDocs,
-		summary:            opencodeAgentSummary,
-		notes:              opencodeAgentNotes,
+		Name:                 "Open Code CLI agent",
+		DocumentationUrl:     "https://opencode.ai/install",
+		IsEnabled:            true, // IT is blocking this
+		InstallationFunction: activateOpenCodeAgent,
+		envVarDocs:           opencodeAgentEnvVarDocs,
+		summary:              opencodeAgentSummary,
+		notes:                opencodeAgentNotes,
 	},
 	DUMMY: {
-		Name:               "Dummy agent, village idiot",
-		Url:                "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-		Binary:             "<none, used for testing>",
-		BinaryLocation:     "",
-		IsEnabled:          true,
-		ActivationFunction: activateDummyAgent,
-		envVarDocs:         dummyAgentEnvVarDocs,
-		summary:            dummyAgentSummary,
-		notes:              dummyAgentNotes,
+		Name:                 "Dummy agent, village idiot",
+		DocumentationUrl:     "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+		IsEnabled:            true,
+		InstallationFunction: activateDummyAgent,
+		envVarDocs:           dummyAgentEnvVarDocs,
+		summary:              dummyAgentSummary,
+		notes:                dummyAgentNotes,
 	},
 }
 
@@ -156,19 +143,6 @@ var WellKnownMcpServers = []*McpServer{
 	{Name: "sdm-mcp", Type: STDIN, Command: "sdm-mcp"},
 }
 
-func (ca *ConfiguredAgent) FullPathBinary() (string, error) {
-	loc, err := ExpandBinaryLocationPath(ca.BinaryLocation)
-	if err != nil {
-		return "", err
-	}
-	if loc == "" {
-		return ca.Binary, nil
-	} else {
-		fullCmd := filepath.Join(loc, ca.Binary)
-		return fullCmd, nil
-	}
-}
-
 func httpHeadersFromMap(headers map[string]string) []HttpHeader {
 	if len(headers) == 0 {
 		return nil
@@ -191,12 +165,13 @@ func httpHeadersToMap(headers []HttpHeader) map[string]string {
 	return out
 }
 
-type ActiveAgent interface {
+type InstalledAgent interface {
 	Name() string
+	PathAddition() string // Returns the directory to where the binary is, for path purpose.
 	Prompt(prompt string, directory string, f *w_go.FeedbackStyle) (string, error)
 	Version() (string, error)
 	Setup(f *w_go.FeedbackStyle) error
-	ConfiguredAgent() ConfiguredAgent
+	ConfiguredAgent() AvailableAgent
 	ListMcpServers() ([]*McpServer, error)
 	AddMcpServer(name string, server *McpServer) error
 }
@@ -205,7 +180,7 @@ func DefaultAgent() string {
 	return DUMMY
 }
 
-func Agent(name string) ConfiguredAgent {
+func Agent(name string) AvailableAgent {
 	return agents[name]
 }
 
@@ -230,11 +205,20 @@ func AllAvailableAgents() []string {
 	return keys
 }
 
-func ActivateAgent(name string) (ActiveAgent, error) {
+func ActivateAgent(name string) (InstalledAgent, error) {
 	ca, ok := agents[name]
 	if !ok {
 		return nil, fmt.Errorf("unknown agent: %s", name)
 	}
 
-	return ca.ActivationFunction(ca), nil
+	return ca.InstallationFunction(ca), nil
+}
+
+func npxRunVersion(binary string) (string, error) {
+	cmd := exec.Command("npx", binary, "--version")
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(string(out)), nil
 }

@@ -20,14 +20,6 @@ func TestCodexAgentName(t *testing.T) {
 	}
 }
 
-func TestCodexAgentConfiguredAgent(t *testing.T) {
-	c := newCodexAgent()
-	ca := c.ConfiguredAgent()
-	if ca.Binary != "codex" {
-		t.Errorf("Binary = %q, want %q", ca.Binary, "codex")
-	}
-}
-
 func TestCodexListMcpServersEmpty(t *testing.T) {
 	tmpDir := t.TempDir()
 	t.Setenv("HOME", tmpDir)
