@@ -20,12 +20,25 @@ import (
 // This file contains Cursor integrations.
 
 const cursorSetupUrl = "https://cursor.com/install"
-const cursorBinary = "agent"
-const cursorInstallLocation = "~/.local/bin/"
 
 type CursorAgent struct {
 	name  string
 	agent AvailableAgent
+}
+
+func cursorBinaryPath() string {
+	const cursorBinary = "agent"
+	const cursorInstallLocation = "~/.local/bin/"
+
+	// concoct a full path out of this
+	if strings.HasPrefix(cursorInstallLocation, "~") {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return cursorBinary // fallback to just the binary name, hoping it's in PATH
+		}
+		return filepath.Join(home, cursorInstallLocation[1:], cursorBinary)
+	}
+	return filepath.Join(cursorInstallLocation, cursorBinary)
 }
 
 func (c *CursorAgent) ConfiguredAgent() AvailableAgent {
@@ -37,11 +50,11 @@ func (c *CursorAgent) Prompt(prompt string, workingDirectory string, f *w_go.Fee
 	args := []string{"--trust", "--approve-mcps"}
 	args = append(args, cursorModelCLIArgs()...)
 	args = append(args, "-p", prompt)
-	cmd := exec.Command(cursorBinary, args...)
+	cmd := exec.Command(cursorBinaryPath(), args...)
 	if workingDirectory != "" {
 		cmd.Dir = workingDirectory
 	}
-	fmt.Printf("%s Running Cursor CLI agent: %s %s\n", f.Emoji(w_go.EmojiBee), cursorBinary, strings.Join(args, " "))
+	fmt.Printf("%s Running Cursor CLI agent: %s %s\n", f.Emoji(w_go.EmojiBee), cursorBinaryPath(), strings.Join(args, " "))
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return string(out), err
@@ -62,7 +75,7 @@ func (c *CursorAgent) Setup(f *w_go.FeedbackStyle) error {
 }
 
 func (c *CursorAgent) Version() (string, error) {
-	cmd := exec.Command(cursorBinary, "-v")
+	cmd := exec.Command(cursorBinaryPath(), "-v")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return "", err
