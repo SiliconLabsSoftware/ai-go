@@ -17,14 +17,8 @@ func TestAgentReturnsKnownAgents(t *testing.T) {
 		if ca.Name == "" {
 			t.Errorf("Agent(%q) returned empty Name", name)
 		}
-		if ca.Binary == "" {
-			t.Errorf("Agent(%q) returned empty Binary", name)
-		}
-		if ca.Url == "" {
+		if ca.DocumentationUrl == "" {
 			t.Errorf("Agent(%q) returned empty Url", name)
-		}
-		if ca.ActivationFunction == nil {
-			t.Errorf("Agent(%q) returned nil ActivationFunction", name)
 		}
 	}
 }

@@ -12,7 +12,7 @@ import (
 
 func newDummyAgent() *DummyAgent {
 	ca := Agent(DUMMY)
-	return &DummyAgent{name: "Village idiot", configuredAgent: ca}
+	return &DummyAgent{name: "Village idiot", agent: ca}
 }
 
 func feedbackStyle() *w_go.FeedbackStyle {

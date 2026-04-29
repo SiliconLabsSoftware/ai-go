@@ -20,14 +20,16 @@ import (
 // This file contains Cursor integrations.
 
 const cursorSetupUrl = "https://cursor.com/install"
+const cursorBinary = "agent"
+const cursorInstallLocation = "~/.local/bin/"
 
 type CursorAgent struct {
-	name            string
-	configuredAgent ConfiguredAgent
+	name  string
+	agent AvailableAgent
 }
 
-func (c *CursorAgent) ConfiguredAgent() ConfiguredAgent {
-	return c.configuredAgent
+func (c *CursorAgent) ConfiguredAgent() AvailableAgent {
+	return c.agent
 }
 
 func (c *CursorAgent) Prompt(prompt string, workingDirectory string, f *w_go.FeedbackStyle) (string, error) {
@@ -35,11 +37,11 @@ func (c *CursorAgent) Prompt(prompt string, workingDirectory string, f *w_go.Fee
 	args := []string{"--trust", "--approve-mcps"}
 	args = append(args, cursorModelCLIArgs()...)
 	args = append(args, "-p", prompt)
-	cmd := exec.Command(c.configuredAgent.Binary, args...)
+	cmd := exec.Command(cursorBinary, args...)
 	if workingDirectory != "" {
 		cmd.Dir = workingDirectory
 	}
-	fmt.Printf("%s Running Cursor CLI agent: %s %s\n", f.Emoji(w_go.EmojiBee), c.configuredAgent.Binary, strings.Join(args, " "))
+	fmt.Printf("%s Running Cursor CLI agent: %s %s\n", f.Emoji(w_go.EmojiBee), cursorBinary, strings.Join(args, " "))
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return string(out), err
@@ -51,16 +53,16 @@ func (c *CursorAgent) Name() string {
 	return c.name
 }
 
+func (*CursorAgent) PathAddition() string {
+	return ""
+}
+
 func (c *CursorAgent) Setup(f *w_go.FeedbackStyle) error {
 	return w_dev.CurlAndPipeToShell(cursorSetupUrl)
 }
 
 func (c *CursorAgent) Version() (string, error) {
-	fullCmd, err := c.configuredAgent.FullPathBinary()
-	if err != nil {
-		return "", err
-	}
-	cmd := exec.Command(fullCmd, "-v")
+	cmd := exec.Command(cursorBinary, "-v")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return "", err
@@ -196,10 +198,10 @@ func cursorAgentNotes() string {
 	return "Set CURSOR_API_KEY for non-interactive authentication when running through Gavel (for example in CI). Gavel forwards the current environment to the Cursor CLI. Interactive login may still be an option when working locally; see vendor documentation at the URL above."
 }
 
-func activateCursorAgent(ca ConfiguredAgent) ActiveAgent {
+func activateCursorAgent(ca AvailableAgent) InstalledAgent {
 	x := &CursorAgent{
-		name:            "Cursor",
-		configuredAgent: ca,
+		name:  "Cursor",
+		agent: ca,
 	}
 	return x
 }

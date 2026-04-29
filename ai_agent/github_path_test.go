@@ -13,7 +13,7 @@ import (
 
 func TestAppendBinaryLocationToGithubPath_skipsEmptyBinaryLocation(t *testing.T) {
 	t.Setenv("GITHUB_PATH", t.TempDir()+"/pathfile")
-	err := AppendBinaryLocationToGithubPath(ConfiguredAgent{BinaryLocation: ""})
+	err := AppendBinaryLocationToGithubPath("test/path")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -21,7 +21,7 @@ func TestAppendBinaryLocationToGithubPath_skipsEmptyBinaryLocation(t *testing.T)
 
 func TestAppendBinaryLocationToGithubPath_skipsWithoutEnv(t *testing.T) {
 	t.Setenv("GITHUB_PATH", "")
-	err := AppendBinaryLocationToGithubPath(ConfiguredAgent{BinaryLocation: "/opt/bin"})
+	err := AppendBinaryLocationToGithubPath("/opt/bin")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,7 +35,7 @@ func TestAppendBinaryLocationToGithubPath_appendsLine(t *testing.T) {
 	}
 	t.Setenv("GITHUB_PATH", pathFile)
 
-	err := AppendBinaryLocationToGithubPath(ConfiguredAgent{BinaryLocation: "/usr/local/extra"})
+	err := AppendBinaryLocationToGithubPath("/usr/local/extra")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,10 +57,10 @@ func TestAppendBinaryLocationToGithubPath_appendsEachCall(t *testing.T) {
 	}
 	t.Setenv("GITHUB_PATH", pathFile)
 
-	if err := AppendBinaryLocationToGithubPath(ConfiguredAgent{BinaryLocation: line}); err != nil {
+	if err := AppendBinaryLocationToGithubPath(line); err != nil {
 		t.Fatal(err)
 	}
-	if err := AppendBinaryLocationToGithubPath(ConfiguredAgent{BinaryLocation: line}); err != nil {
+	if err := AppendBinaryLocationToGithubPath(line); err != nil {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(pathFile)

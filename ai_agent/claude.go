@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -17,15 +16,15 @@ import (
 	"github.com/SiliconLabsSoftware/util-go/w_go"
 )
 
-const claudeSetupUrl = "https://claude.ai/install.sh"
+const claudeBinary = "claude"
 
 type ClaudeAgent struct {
-	name            string
-	configuredAgent ConfiguredAgent
+	name  string
+	agent AvailableAgent
 }
 
-func (c *ClaudeAgent) ConfiguredAgent() ConfiguredAgent {
-	return c.configuredAgent
+func (c *ClaudeAgent) ConfiguredAgent() AvailableAgent {
+	return c.agent
 }
 
 func (c *ClaudeAgent) Prompt(prompt string, workingDirectory string, f *w_go.FeedbackStyle) (string, error) {
@@ -40,18 +39,12 @@ func (c *ClaudeAgent) Setup(f *w_go.FeedbackStyle) error {
 	return w_dev.NpmInstall("@anthropic-ai/claude-code")
 }
 
-func (c *ClaudeAgent) Version() (string, error) {
-	fullCmd, err := c.configuredAgent.FullPathBinary()
-	if err != nil {
-		return "", err
-	}
+func (*ClaudeAgent) PathAddition() string {
+	return ""
+}
 
-	cmd := exec.Command(fullCmd, "--version")
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		return "", err
-	}
-	return strings.TrimSpace(string(out)), nil
+func (c *ClaudeAgent) Version() (string, error) {
+	return npxRunVersion(claudeBinary)
 }
 
 // claudeConfigPath returns the user Claude config path (~/.claude.json).
@@ -209,10 +202,10 @@ func claudeAgentNotes() string {
 	return "Gavel does not read Claude-specific environment variables. MCP and CLI configuration use ~/.claude.json as implemented in this codebase."
 }
 
-func activateClaudeAgent(ca ConfiguredAgent) ActiveAgent {
+func activateClaudeAgent(ca AvailableAgent) InstalledAgent {
 	x := &ClaudeAgent{
-		name:            "Claude",
-		configuredAgent: ca,
+		name:  "Claude",
+		agent: ca,
 	}
 	return x
 }

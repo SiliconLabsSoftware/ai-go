@@ -19,14 +19,6 @@ func TestOpenCodeAgentName(t *testing.T) {
 	}
 }
 
-func TestOpenCodeAgentConfiguredAgent(t *testing.T) {
-	c := newOpenCodeAgent()
-	ca := c.ConfiguredAgent()
-	if ca.Binary != "opencode" {
-		t.Errorf("Binary = %q, want %q", ca.Binary, "opencode")
-	}
-}
-
 func TestOpenCodeListMcpServersEmpty(t *testing.T) {
 	tmpDir := t.TempDir()
 	t.Setenv("HOME", tmpDir)

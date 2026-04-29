@@ -16,15 +16,15 @@ import (
 // named by GITHUB_PATH when BinaryLocation is non-empty and GITHUB_PATH is set (GitHub Actions).
 // A leading tilde in BinaryLocation is expanded with the current user's home directory so the
 // path is usable on the runner PATH.
-func AppendBinaryLocationToGithubPath(ca ConfiguredAgent) error {
-	if ca.BinaryLocation == "" {
+func AppendBinaryLocationToGithubPath(pathAddition string) error {
+	if pathAddition == "" {
 		return nil
 	}
 	githubPathFile := os.Getenv("GITHUB_PATH")
 	if githubPathFile == "" {
 		return nil
 	}
-	line, err := ExpandBinaryLocationPath(ca.BinaryLocation)
+	line, err := ExpandBinaryLocationPath(pathAddition)
 	if err != nil {
 		return err
 	}

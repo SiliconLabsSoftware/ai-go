@@ -19,14 +19,6 @@ func TestClaudeAgentName(t *testing.T) {
 	}
 }
 
-func TestClaudeAgentConfiguredAgent(t *testing.T) {
-	c := newClaudeAgent()
-	ca := c.ConfiguredAgent()
-	if ca.Binary != "claude" {
-		t.Errorf("Binary = %q, want %q", ca.Binary, "claude")
-	}
-}
-
 func TestClaudeListMcpServersEmpty(t *testing.T) {
 	tmpDir := t.TempDir()
 	t.Setenv("HOME", tmpDir)

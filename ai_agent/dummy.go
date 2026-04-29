@@ -17,12 +17,12 @@ import (
 )
 
 type DummyAgent struct {
-	name            string
-	configuredAgent ConfiguredAgent
+	name  string
+	agent AvailableAgent
 }
 
-func (d *DummyAgent) ConfiguredAgent() ConfiguredAgent {
-	return d.configuredAgent
+func (d *DummyAgent) ConfiguredAgent() AvailableAgent {
+	return d.agent
 }
 
 func (d *DummyAgent) Prompt(task string, directory string, f *w_go.FeedbackStyle) (string, error) {
@@ -36,6 +36,10 @@ func (d *DummyAgent) Prompt(task string, directory string, f *w_go.FeedbackStyle
 
 func (d *DummyAgent) Name() string {
 	return d.name
+}
+
+func (*DummyAgent) PathAddition() string {
+	return ""
 }
 
 func (d *DummyAgent) Version() (string, error) {
@@ -161,10 +165,10 @@ func dummyAgentNotes() string {
 	return "No external tools or credentials are involved."
 }
 
-func activateDummyAgent(ca ConfiguredAgent) ActiveAgent {
+func activateDummyAgent(ca AvailableAgent) InstalledAgent {
 	x := &DummyAgent{
-		name:            "Village idiot",
-		configuredAgent: ca,
+		name:  "Village idiot",
+		agent: ca,
 	}
 	return x
 }

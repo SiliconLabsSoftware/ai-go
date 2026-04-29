@@ -18,18 +18,20 @@ import (
 	"github.com/pelletier/go-toml/v2"
 )
 
+const codexBinary = "codex"
+
 type CodexAgent struct {
-	name            string
-	configuredAgent ConfiguredAgent
+	name  string
+	agent AvailableAgent
 }
 
-func (c *CodexAgent) ConfiguredAgent() ConfiguredAgent {
-	return c.configuredAgent
+func (c *CodexAgent) ConfiguredAgent() AvailableAgent {
+	return c.agent
 }
 
 func (c *CodexAgent) Prompt(prompt string, workingDir string, f *w_go.FeedbackStyle) (string, error) {
 
-	cmd := exec.Command("npx", c.configuredAgent.Binary, "exec", prompt)
+	cmd := exec.Command("npx", codexBinary, "exec", prompt)
 	if workingDir != "" {
 		cmd.Dir = workingDir
 	}
@@ -48,18 +50,12 @@ func (c *CodexAgent) Setup(f *w_go.FeedbackStyle) error {
 	return w_dev.NpmInstall("@openai/codex")
 }
 
-func (c *CodexAgent) Version() (string, error) {
-	fullCmd, err := c.configuredAgent.FullPathBinary()
-	if err != nil {
-		return "", err
-	}
+func (*CodexAgent) PathAddition() string {
+	return ""
+}
 
-	cmd := exec.Command("npx", fullCmd, "--version")
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		return "", err
-	}
-	return strings.TrimSpace(string(out)), nil
+func (c *CodexAgent) Version() (string, error) {
+	return npxRunVersion(codexBinary)
 }
 
 // codexConfigPath returns the user Codex config path (~/.codex/config.toml).
@@ -214,10 +210,10 @@ func codexAgentNotes() string {
 	return "Gavel does not read API keys from the environment. Credential handling is performed by the Codex CLI and its configuration; see OpenAI Codex CLI documentation."
 }
 
-func activateCodexAgent(ca ConfiguredAgent) ActiveAgent {
+func activateCodexAgent(ca AvailableAgent) InstalledAgent {
 	x := &CodexAgent{
-		name:            "Codex",
-		configuredAgent: ca,
+		name:  "Codex",
+		agent: ca,
 	}
 	return x
 }
