@@ -26,6 +26,11 @@ type CursorAgent struct {
 	agent AvailableAgent
 }
 
+func (c *CursorAgent) ConfiguredAgent() AvailableAgent {
+	return c.agent
+}
+
+// Internal methods.
 func cursorBinaryPath() string {
 	const cursorBinary = "agent"
 	const cursorInstallLocation = "~/.local/bin/"
@@ -41,8 +46,17 @@ func cursorBinaryPath() string {
 	return filepath.Join(cursorInstallLocation, cursorBinary)
 }
 
-func (c *CursorAgent) ConfiguredAgent() AvailableAgent {
-	return c.agent
+// runAgentWithArguments runs the Cursor agent binary in workingDir (empty string leaves cmd.Dir unset)
+// with the given argv and returns combined stdout and stderr.
+func (c *CursorAgent) runAgentWithArguments(f *w_go.FeedbackStyle, workingDir string, args ...string) ([]byte, error) {
+	if f != nil {
+		fmt.Printf("%s Running Cursor CLI agent: %s %s\n", f.Emoji(w_go.EmojiBee), cursorBinaryPath(), strings.Join(args, " "))
+	}
+	cmd := exec.Command(cursorBinaryPath(), args...)
+	if workingDir != "" {
+		cmd.Dir = workingDir
+	}
+	return cmd.CombinedOutput()
 }
 
 func (c *CursorAgent) Prompt(prompt string, workingDirectory string, f *w_go.FeedbackStyle) (string, error) {
@@ -50,12 +64,7 @@ func (c *CursorAgent) Prompt(prompt string, workingDirectory string, f *w_go.Fee
 	args := []string{"--trust", "--approve-mcps"}
 	args = append(args, cursorModelCLIArgs()...)
 	args = append(args, "-p", prompt)
-	cmd := exec.Command(cursorBinaryPath(), args...)
-	if workingDirectory != "" {
-		cmd.Dir = workingDirectory
-	}
-	fmt.Printf("%s Running Cursor CLI agent: %s %s\n", f.Emoji(w_go.EmojiBee), cursorBinaryPath(), strings.Join(args, " "))
-	out, err := cmd.CombinedOutput()
+	out, err := c.runAgentWithArguments(f, workingDirectory, args...)
 	if err != nil {
 		return string(out), err
 	}
@@ -75,8 +84,7 @@ func (c *CursorAgent) Setup(f *w_go.FeedbackStyle) error {
 }
 
 func (c *CursorAgent) Version() (string, error) {
-	cmd := exec.Command(cursorBinaryPath(), "-v")
-	out, err := cmd.CombinedOutput()
+	out, err := c.runAgentWithArguments(nil, "", "-v")
 	if err != nil {
 		return "", err
 	}
