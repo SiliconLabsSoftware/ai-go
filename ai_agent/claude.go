@@ -190,6 +190,18 @@ func (c *ClaudeAgent) AddMcpServer(name string, server *McpServer) error {
 	return os.WriteFile(path, out, 0644)
 }
 
+func (c *ClaudeAgent) ListModels() ([]string, error) {
+	return nil, ErrNotImplemented
+}
+
+func (c *ClaudeAgent) GetDefaultModel() (string, error) {
+	return "", ErrNotImplemented
+}
+
+func (c *ClaudeAgent) SetDefaultModel(model string) error {
+	return ErrNotImplemented
+}
+
 func claudeAgentEnvVarDocs() []EnvVarDoc {
 	return nil
 }

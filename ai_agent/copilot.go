@@ -196,6 +196,18 @@ func (c *CopilotAgent) AddMcpServer(name string, server *McpServer) error {
 	return os.WriteFile(path, out, 0644)
 }
 
+func (c *CopilotAgent) ListModels() ([]string, error) {
+	return nil, ErrNotImplemented
+}
+
+func (c *CopilotAgent) GetDefaultModel() (string, error) {
+	return "", ErrNotImplemented
+}
+
+func (c *CopilotAgent) SetDefaultModel(model string) error {
+	return ErrNotImplemented
+}
+
 // copilotModelCLIArgs returns extra argv fragments for the Copilot CLI when COPILOT_MODEL is set.
 func copilotModelCLIArgs() []string {
 	m := strings.TrimSpace(os.Getenv("COPILOT_MODEL"))

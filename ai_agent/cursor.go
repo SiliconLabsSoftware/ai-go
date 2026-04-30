@@ -179,6 +179,18 @@ func (c *CursorAgent) AddMcpServer(name string, server *McpServer) error {
 	return os.WriteFile(path, out, 0644)
 }
 
+func (c *CursorAgent) ListModels() ([]string, error) {
+	return nil, ErrNotImplemented
+}
+
+func (c *CursorAgent) GetDefaultModel() (string, error) {
+	return "", ErrNotImplemented
+}
+
+func (c *CursorAgent) SetDefaultModel(model string) error {
+	return ErrNotImplemented
+}
+
 // cursorModelCLIArgs returns extra argv fragments for the Cursor CLI when CURSOR_MODEL is set.
 func cursorModelCLIArgs() []string {
 	m := strings.TrimSpace(os.Getenv("CURSOR_MODEL"))

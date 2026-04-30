@@ -153,6 +153,18 @@ func (d *DummyAgent) AddMcpServer(name string, server *McpServer) error {
 	return os.WriteFile(path, out, 0644)
 }
 
+func (d *DummyAgent) ListModels() ([]string, error) {
+	return nil, ErrNotImplemented
+}
+
+func (d *DummyAgent) GetDefaultModel() (string, error) {
+	return "", ErrNotImplemented
+}
+
+func (d *DummyAgent) SetDefaultModel(model string) error {
+	return ErrNotImplemented
+}
+
 func dummyAgentEnvVarDocs() []EnvVarDoc {
 	return nil
 }

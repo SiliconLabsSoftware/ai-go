@@ -198,6 +198,18 @@ func (c *CodexAgent) AddMcpServer(name string, server *McpServer) error {
 	return os.WriteFile(path, out, 0644)
 }
 
+func (c *CodexAgent) ListModels() ([]string, error) {
+	return nil, ErrNotImplemented
+}
+
+func (c *CodexAgent) GetDefaultModel() (string, error) {
+	return "", ErrNotImplemented
+}
+
+func (c *CodexAgent) SetDefaultModel(model string) error {
+	return ErrNotImplemented
+}
+
 func codexAgentEnvVarDocs() []EnvVarDoc {
 	return nil
 }

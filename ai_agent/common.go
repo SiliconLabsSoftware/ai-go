@@ -6,6 +6,7 @@ Author: timotej.ecimovic@silabs.com
 package ai_agent
 
 import (
+	"errors"
 	"fmt"
 	"os/exec"
 	"sort"
@@ -20,6 +21,9 @@ const CODEX = "codex"
 const CLAUDE = "claude"
 const OPENCODE = "opencode"
 const DUMMY = "dummy"
+
+// ErrNotImplemented is returned by ListModels, GetDefaultModel, and SetDefaultModel until an agent implements them.
+var ErrNotImplemented = errors.New("not implemented")
 
 type AvailableAgent struct {
 	Name                 string
@@ -174,6 +178,9 @@ type InstalledAgent interface {
 	ConfiguredAgent() AvailableAgent
 	ListMcpServers() ([]*McpServer, error)
 	AddMcpServer(name string, server *McpServer) error
+	ListModels() ([]string, error)
+	GetDefaultModel() (string, error)
+	SetDefaultModel(model string) error
 }
 
 func DefaultAgent() string {
