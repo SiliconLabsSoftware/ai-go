@@ -41,6 +41,19 @@ func copilotBinaryPath() string {
 	return filepath.Join(copilotInstallLocation, copilotBinary)
 }
 
+// runAgentWithArguments runs the Copilot binary in workingDir (empty string leaves cmd.Dir unset)
+// with the given argv and returns combined stdout and stderr.
+func (c *CopilotAgent) runAgentWithArguments(f *w_go.FeedbackStyle, workingDir string, args ...string) ([]byte, error) {
+	if f != nil {
+		fmt.Printf("%s Running Copilot CLI agent: %s %s\n", f.Emoji(w_go.EmojiBee), copilotBinaryPath(), strings.Join(args, " "))
+	}
+	cmd := exec.Command(copilotBinaryPath(), args...)
+	if workingDir != "" {
+		cmd.Dir = workingDir
+	}
+	return cmd.CombinedOutput()
+}
+
 func (c *CopilotAgent) ConfiguredAgent() AvailableAgent {
 	return c.agent
 }
@@ -49,12 +62,7 @@ func (c *CopilotAgent) Prompt(prompt string, workingDirectory string, f *w_go.Fe
 	args := []string{"--yolo"}
 	args = append(args, copilotModelCLIArgs()...)
 	args = append(args, "-p", prompt)
-	cmd := exec.Command(copilotBinaryPath(), args...)
-	if workingDirectory != "" {
-		cmd.Dir = workingDirectory
-	}
-	fmt.Printf("%s Running Copilot CLI agent: %s %s\n", f.Emoji(w_go.EmojiBee), copilotBinaryPath(), strings.Join(args, " "))
-	out, err := cmd.CombinedOutput()
+	out, err := c.runAgentWithArguments(f, workingDirectory, args...)
 	if err != nil {
 		return string(out), err
 	}
@@ -62,8 +70,7 @@ func (c *CopilotAgent) Prompt(prompt string, workingDirectory string, f *w_go.Fe
 }
 
 func (c *CopilotAgent) Version() (string, error) {
-	cmd := exec.Command(copilotBinaryPath(), "-v")
-	out, err := cmd.CombinedOutput()
+	out, err := c.runAgentWithArguments(nil, "", "-v")
 	if err != nil {
 		return "", err
 	}
@@ -194,6 +201,18 @@ func (c *CopilotAgent) AddMcpServer(name string, server *McpServer) error {
 		return err
 	}
 	return os.WriteFile(path, out, 0644)
+}
+
+func (c *CopilotAgent) ListModels() ([]string, error) {
+	return nil, ErrNotImplemented
+}
+
+func (c *CopilotAgent) GetDefaultModel() (string, error) {
+	return "", ErrNotImplemented
+}
+
+func (c *CopilotAgent) SetDefaultModel(model string) error {
+	return ErrNotImplemented
 }
 
 // copilotModelCLIArgs returns extra argv fragments for the Copilot CLI when COPILOT_MODEL is set.

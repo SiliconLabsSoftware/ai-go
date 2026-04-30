@@ -296,6 +296,18 @@ func (c *OpenCodeAgent) AddMcpServer(name string, server *McpServer) error {
 	return os.WriteFile(path, out, 0644)
 }
 
+func (c *OpenCodeAgent) ListModels() ([]string, error) {
+	return nil, ErrNotImplemented
+}
+
+func (c *OpenCodeAgent) GetDefaultModel() (string, error) {
+	return "", ErrNotImplemented
+}
+
+func (c *OpenCodeAgent) SetDefaultModel(model string) error {
+	return ErrNotImplemented
+}
+
 func opencodeAgentEnvVarDocs() []EnvVarDoc {
 	return []EnvVarDoc{
 		{
