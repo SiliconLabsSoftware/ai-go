@@ -24,11 +24,21 @@ type OpenCodeAgent struct {
 	configuredAgent AvailableAgent
 }
 
+type opencodeAgentResponse struct {
+	response string
+}
+
+func (r opencodeAgentResponse) Response() string { return r.response }
+
+func (r opencodeAgentResponse) Statistics() AgentStatistics {
+	return unknownAgentStatistics
+}
+
 func (c *OpenCodeAgent) ConfiguredAgent() AvailableAgent {
 	return c.configuredAgent
 }
 
-func (c *OpenCodeAgent) Prompt(prompt string, workingDir string, f *w_go.FeedbackStyle) (string, error) {
+func (c *OpenCodeAgent) Prompt(prompt string, workingDir string, f *w_go.FeedbackStyle) (AgentResponse, error) {
 	args := []string{opencodeBinary, "run", prompt}
 	cmd := exec.Command("npx", args...)
 	if workingDir != "" {
@@ -36,10 +46,8 @@ func (c *OpenCodeAgent) Prompt(prompt string, workingDir string, f *w_go.Feedbac
 	}
 	fmt.Printf("%s Running OpenCode agent: %s %s\n", f.Emoji(w_go.EmojiBee), opencodeBinary, strings.Join(args, " "))
 	out, err := cmd.CombinedOutput()
-	if err != nil {
-		return string(out), err
-	}
-	return string(out), nil
+	resp := opencodeAgentResponse{response: string(out)}
+	return resp, err
 }
 
 func (*OpenCodeAgent) PathAddition() string {

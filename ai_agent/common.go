@@ -169,10 +169,34 @@ func httpHeadersToMap(headers []HttpHeader) map[string]string {
 	return out
 }
 
+type AgentResponse interface {
+	Response() string
+	Statistics() AgentStatistics
+}
+
+type AgentStatistics interface {
+	DurationNs() int64
+	NumTokens() int
+	CostUsd() float64
+}
+
+type simpleAgentStatistics struct {
+	durationNs int64
+	numTokens  int
+	costUsd    float64
+}
+
+func (s simpleAgentStatistics) DurationNs() int64 { return s.durationNs }
+func (s simpleAgentStatistics) NumTokens() int    { return s.numTokens }
+func (s simpleAgentStatistics) CostUsd() float64  { return s.costUsd }
+
+// unknownAgentStatistics is used when an agent does not collect usage metrics yet.
+var unknownAgentStatistics AgentStatistics = simpleAgentStatistics{}
+
 type InstalledAgent interface {
 	Name() string
 	PathAddition() string // Returns the directory to where the binary is, for path purpose.
-	Prompt(prompt string, directory string, f *w_go.FeedbackStyle) (string, error)
+	Prompt(prompt string, directory string, f *w_go.FeedbackStyle) (AgentResponse, error)
 	Version() (string, error)
 	Setup(f *w_go.FeedbackStyle) error
 	ConfiguredAgent() AvailableAgent

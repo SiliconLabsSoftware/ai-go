@@ -23,12 +23,22 @@ type ClaudeAgent struct {
 	agent AvailableAgent
 }
 
+type claudeAgentResponse struct {
+	response string
+}
+
+func (r claudeAgentResponse) Response() string { return r.response }
+
+func (r claudeAgentResponse) Statistics() AgentStatistics {
+	return unknownAgentStatistics
+}
+
 func (c *ClaudeAgent) ConfiguredAgent() AvailableAgent {
 	return c.agent
 }
 
-func (c *ClaudeAgent) Prompt(prompt string, workingDirectory string, f *w_go.FeedbackStyle) (string, error) {
-	return "", nil
+func (c *ClaudeAgent) Prompt(prompt string, workingDirectory string, f *w_go.FeedbackStyle) (AgentResponse, error) {
+	return claudeAgentResponse{response: ""}, nil
 }
 
 func (c *ClaudeAgent) Name() string {

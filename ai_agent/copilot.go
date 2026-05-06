@@ -26,6 +26,16 @@ type CopilotAgent struct {
 	agent AvailableAgent
 }
 
+type copilotAgentResponse struct {
+	response string
+}
+
+func (r copilotAgentResponse) Response() string { return r.response }
+
+func (r copilotAgentResponse) Statistics() AgentStatistics {
+	return unknownAgentStatistics
+}
+
 func copilotBinaryPath() string {
 	const copilotBinary = "copilot"
 	const copilotInstallLocation = "~/.local/bin/"
@@ -58,15 +68,13 @@ func (c *CopilotAgent) ConfiguredAgent() AvailableAgent {
 	return c.agent
 }
 
-func (c *CopilotAgent) Prompt(prompt string, workingDirectory string, f *w_go.FeedbackStyle) (string, error) {
+func (c *CopilotAgent) Prompt(prompt string, workingDirectory string, f *w_go.FeedbackStyle) (AgentResponse, error) {
 	args := []string{"--yolo"}
 	args = append(args, copilotModelCLIArgs()...)
 	args = append(args, "-p", prompt)
 	out, err := c.runAgentWithArguments(f, workingDirectory, args...)
-	if err != nil {
-		return string(out), err
-	}
-	return string(out), nil
+	resp := copilotAgentResponse{response: string(out)}
+	return resp, err
 }
 
 func (c *CopilotAgent) Version() (string, error) {

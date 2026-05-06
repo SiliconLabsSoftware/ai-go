@@ -21,17 +21,29 @@ type DummyAgent struct {
 	agent AvailableAgent
 }
 
+type dummyAgentResponse struct {
+	response string
+}
+
+func (r dummyAgentResponse) Response() string { return r.response }
+
+func (r dummyAgentResponse) Statistics() AgentStatistics {
+	return unknownAgentStatistics
+}
+
 func (d *DummyAgent) ConfiguredAgent() AvailableAgent {
 	return d.agent
 }
 
-func (d *DummyAgent) Prompt(task string, directory string, f *w_go.FeedbackStyle) (string, error) {
+func (d *DummyAgent) Prompt(task string, directory string, f *w_go.FeedbackStyle) (AgentResponse, error) {
 	if strings.Contains(task, "start with a string 'FINAL SCORE:'") {
 		score := rand.Intn(10) + 1
-		return fmt.Sprintf("Looks like you're asking me for a score, so I'll give you a random one:\n FINAL SCORE: %d\n", score), nil
-	} else {
-		return "I don't really know. Why are you asking me this? I am a village idiot, so it's not likely you will get much help here!", nil
+		text := fmt.Sprintf("Looks like you're asking me for a score, so I'll give you a random one:\n FINAL SCORE: %d\n", score)
+		return dummyAgentResponse{response: text}, nil
 	}
+	return dummyAgentResponse{
+		response: "I don't really know. Why are you asking me this? I am a village idiot, so it's not likely you will get much help here!",
+	}, nil
 }
 
 func (d *DummyAgent) Name() string {

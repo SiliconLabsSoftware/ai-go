@@ -26,6 +26,16 @@ type CursorAgent struct {
 	agent AvailableAgent
 }
 
+type cursorAgentResponse struct {
+	response string
+}
+
+func (r cursorAgentResponse) Response() string { return r.response }
+
+func (r cursorAgentResponse) Statistics() AgentStatistics {
+	return unknownAgentStatistics
+}
+
 func (c *CursorAgent) ConfiguredAgent() AvailableAgent {
 	return c.agent
 }
@@ -59,16 +69,14 @@ func (c *CursorAgent) runAgentWithArguments(f *w_go.FeedbackStyle, workingDir st
 	return cmd.CombinedOutput()
 }
 
-func (c *CursorAgent) Prompt(prompt string, workingDirectory string, f *w_go.FeedbackStyle) (string, error) {
+func (c *CursorAgent) Prompt(prompt string, workingDirectory string, f *w_go.FeedbackStyle) (AgentResponse, error) {
 	// We pass in --trust which automatically trusts this directory.
 	args := []string{"--trust", "--approve-mcps"}
 	args = append(args, cursorModelCLIArgs()...)
 	args = append(args, "-p", prompt)
 	out, err := c.runAgentWithArguments(f, workingDirectory, args...)
-	if err != nil {
-		return string(out), err
-	}
-	return string(out), nil
+	resp := cursorAgentResponse{response: string(out)}
+	return resp, err
 }
 
 func (c *CursorAgent) Name() string {

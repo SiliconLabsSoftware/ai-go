@@ -25,21 +25,28 @@ type CodexAgent struct {
 	agent AvailableAgent
 }
 
+type codexAgentResponse struct {
+	response string
+}
+
+func (r codexAgentResponse) Response() string { return r.response }
+
+func (r codexAgentResponse) Statistics() AgentStatistics {
+	return unknownAgentStatistics
+}
+
 func (c *CodexAgent) ConfiguredAgent() AvailableAgent {
 	return c.agent
 }
 
-func (c *CodexAgent) Prompt(prompt string, workingDir string, f *w_go.FeedbackStyle) (string, error) {
-
+func (c *CodexAgent) Prompt(prompt string, workingDir string, f *w_go.FeedbackStyle) (AgentResponse, error) {
 	cmd := exec.Command("npx", codexBinary, "exec", prompt)
 	if workingDir != "" {
 		cmd.Dir = workingDir
 	}
 	out, err := cmd.CombinedOutput()
-	if err != nil {
-		return string(out), err
-	}
-	return string(out), nil
+	resp := codexAgentResponse{response: string(out)}
+	return resp, err
 }
 
 func (c *CodexAgent) Name() string {

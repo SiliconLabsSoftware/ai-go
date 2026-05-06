@@ -14,8 +14,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/pelletier/go-toml/v2"
 	"github.com/SiliconLabsSoftware/util-go/w_go"
+	"github.com/pelletier/go-toml/v2"
 )
 
 // chdirRepoDotTest sets the process working directory to the repository's ".test/" directory
@@ -369,10 +369,11 @@ func TestDummyAgentSetup(t *testing.T) {
 
 func TestDummyAgentAskQuestionScoring(t *testing.T) {
 	d := newDummyAgent()
-	answer, err := d.Prompt("Please start with a string 'FINAL SCORE:' and give a number", "", feedbackStyle())
+	ar, err := d.Prompt("Please start with a string 'FINAL SCORE:' and give a number", "", feedbackStyle())
 	if err != nil {
 		t.Fatalf("AskQuestion() error: %v", err)
 	}
+	answer := ar.Response()
 	if !strings.Contains(answer, "FINAL SCORE:") {
 		t.Errorf("expected FINAL SCORE in answer, got: %s", answer)
 	}
@@ -380,10 +381,11 @@ func TestDummyAgentAskQuestionScoring(t *testing.T) {
 
 func TestDummyAgentAskQuestionGeneral(t *testing.T) {
 	d := newDummyAgent()
-	answer, err := d.Prompt("What is 2+2?", "", feedbackStyle())
+	ar, err := d.Prompt("What is 2+2?", "", feedbackStyle())
 	if err != nil {
 		t.Fatalf("AskQuestion() error: %v", err)
 	}
+	answer := ar.Response()
 	if answer == "" {
 		t.Error("expected non-empty answer")
 	}
@@ -391,10 +393,11 @@ func TestDummyAgentAskQuestionGeneral(t *testing.T) {
 
 func TestDummyAgentRunTaskInADirectory(t *testing.T) {
 	d := newDummyAgent()
-	answer, err := d.Prompt("do something", "/tmp", feedbackStyle())
+	ar, err := d.Prompt("do something", "/tmp", feedbackStyle())
 	if err != nil {
 		t.Fatalf("RunTaskInADirectory() error: %v", err)
 	}
+	answer := ar.Response()
 	if answer == "" {
 		t.Error("expected non-empty answer")
 	}
@@ -1438,10 +1441,11 @@ func TestClaudeListMcpServersNoMcpKey(t *testing.T) {
 
 func TestClaudeInferReturnsEmpty(t *testing.T) {
 	c := newClaudeAgent()
-	answer, err := c.Prompt("test", "", feedbackStyle())
+	ar, err := c.Prompt("test", "", feedbackStyle())
 	if err != nil {
 		t.Fatalf("AskQuestion() error: %v", err)
 	}
+	answer := ar.Response()
 	if answer != "" {
 		t.Errorf("expected empty string, got %q", answer)
 	}
@@ -1449,10 +1453,11 @@ func TestClaudeInferReturnsEmpty(t *testing.T) {
 
 func TestClaudeRunTaskInADirectory(t *testing.T) {
 	c := newClaudeAgent()
-	answer, err := c.Prompt("test", "/tmp", feedbackStyle())
+	ar, err := c.Prompt("test", "/tmp", feedbackStyle())
 	if err != nil {
 		t.Fatalf("RunTaskInADirectory() error: %v", err)
 	}
+	answer := ar.Response()
 	if answer != "" {
 		t.Errorf("expected empty string, got %q", answer)
 	}
