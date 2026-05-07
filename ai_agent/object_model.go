@@ -1,0 +1,80 @@
+/*
+Copyright © 2026 Silicon Labs
+Author: timotej.ecimovic@silabs.com
+*/
+
+package ai_agent
+
+import (
+	"time"
+
+	"github.com/SiliconLabsSoftware/util-go/w_go"
+)
+
+// These structs describe the "agent supported" by this library. It doesn't mean it's installed, or ready to use.
+// It's just metadata that tells you HOW to install the agent, essentially.
+type AvailableAgent struct {
+	Name                 string
+	DocumentationUrl     string
+	IsEnabled            bool
+	InstallationFunction func(ca AvailableAgent) InstalledAgent
+	envVarDocs           func() []EnvVarDoc
+	summary              func() string
+	notes                func() string
+}
+
+// Once you "install" the AvailableAgent, you get an InstalledAgent, which can be used to prompt and get responses.
+// In order to get an InstalledAgent, you need to call the InstallationFunction of the AvailableAgent, which will do the installation and return the InstalledAgent.
+type InstalledAgent interface {
+	Name() string
+	PathAddition() string // Returns the directory to where the binary is, for path purpose.
+	Prompt(prompt string, directory string, f *w_go.FeedbackStyle) (AgentResponse, error)
+	Version() (string, error)
+	Setup(f *w_go.FeedbackStyle) error
+	ConfiguredAgent() AvailableAgent
+	ListMcpServers() ([]*McpServer, error)
+	AddMcpServer(name string, server *McpServer) error
+	ListModels() ([]string, error)
+	GetDefaultModel() (string, error)
+	SetDefaultModel(model string) error
+}
+
+// When you run a "Prompt()" you get back an AgentResponse, which contains the response string, and some statistics about the response (duration, tokens, cost).
+type AgentResponse interface {
+	Response() string
+	Statistics() AgentStatistics
+}
+
+// AgentStatistics contains information about the response, such as duration, number of tokens, and cost in USD.
+type AgentStatistics interface {
+	Duration() time.Duration
+	NumTokens() int
+	CostUsd() float64
+}
+
+// MCP stuff:
+
+// Type is the type of the server.
+type McpServerType string
+
+const (
+	HTTP  McpServerType = "http"
+	STDIN McpServerType = "stdin"
+)
+
+// McpServer represents an MCP (Model Context Protocol) server.
+// Type is HTTP or STDIN. For HTTP, Url is set; for STDIN, Command is set.
+// Name is the key in the agent's mcp config (e.g. in Cursor's mcp.json).
+type McpServer struct {
+	Name        string
+	Type        McpServerType
+	Url         string // for type HTTP
+	Command     string // for type STDIN
+	HttpHeaders []HttpHeader
+}
+
+// Add on headers in case of HTTP type, ignored for STDIN type.
+type HttpHeader struct {
+	HeaderName    string
+	HeaderContent string
+}
