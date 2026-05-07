@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/SiliconLabsSoftware/util-go/w_dev"
 	"github.com/SiliconLabsSoftware/util-go/w_go"
@@ -27,12 +28,13 @@ type CodexAgent struct {
 
 type codexAgentResponse struct {
 	response string
+	stats    AgentStatistics
 }
 
 func (r codexAgentResponse) Response() string { return r.response }
 
 func (r codexAgentResponse) Statistics() AgentStatistics {
-	return unknownAgentStatistics
+	return r.stats
 }
 
 func (c *CodexAgent) ConfiguredAgent() AvailableAgent {
@@ -44,8 +46,10 @@ func (c *CodexAgent) Prompt(prompt string, workingDir string, f *w_go.FeedbackSt
 	if workingDir != "" {
 		cmd.Dir = workingDir
 	}
+	start := time.Now()
 	out, err := cmd.CombinedOutput()
-	resp := codexAgentResponse{response: string(out)}
+	dur := time.Since(start)
+	resp := codexAgentResponse{response: string(out), stats: NewAgentStatistics(dur)}
 	return resp, err
 }
 

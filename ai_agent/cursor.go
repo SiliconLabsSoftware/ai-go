@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/SiliconLabsSoftware/util-go/w_dev"
 	"github.com/SiliconLabsSoftware/util-go/w_go"
@@ -28,12 +29,13 @@ type CursorAgent struct {
 
 type cursorAgentResponse struct {
 	response string
+	stats    AgentStatistics
 }
 
 func (r cursorAgentResponse) Response() string { return r.response }
 
 func (r cursorAgentResponse) Statistics() AgentStatistics {
-	return unknownAgentStatistics
+	return r.stats
 }
 
 func (c *CursorAgent) ConfiguredAgent() AvailableAgent {
@@ -57,8 +59,8 @@ func cursorBinaryPath() string {
 }
 
 // runAgentWithArguments runs the Cursor agent binary in workingDir (empty string leaves cmd.Dir unset)
-// with the given argv and returns combined stdout and stderr.
-func (c *CursorAgent) runAgentWithArguments(f *w_go.FeedbackStyle, workingDir string, args ...string) ([]byte, error) {
+// with the given argv and returns combined stdout and stderr. elapsed is the wall time from subprocess start until exit.
+func (c *CursorAgent) runAgentWithArguments(f *w_go.FeedbackStyle, workingDir string, args ...string) (out []byte, elapsed time.Duration, err error) {
 	if f != nil {
 		fmt.Printf("%s Running Cursor CLI agent: %s %s\n", f.Emoji(w_go.EmojiBee), cursorBinaryPath(), strings.Join(args, " "))
 	}
@@ -66,7 +68,10 @@ func (c *CursorAgent) runAgentWithArguments(f *w_go.FeedbackStyle, workingDir st
 	if workingDir != "" {
 		cmd.Dir = workingDir
 	}
-	return cmd.CombinedOutput()
+	start := time.Now()
+	out, err = cmd.CombinedOutput()
+	elapsed = time.Since(start)
+	return out, elapsed, err
 }
 
 func (c *CursorAgent) Prompt(prompt string, workingDirectory string, f *w_go.FeedbackStyle) (AgentResponse, error) {
@@ -74,8 +79,8 @@ func (c *CursorAgent) Prompt(prompt string, workingDirectory string, f *w_go.Fee
 	args := []string{"--trust", "--approve-mcps"}
 	args = append(args, cursorModelCLIArgs()...)
 	args = append(args, "-p", prompt)
-	out, err := c.runAgentWithArguments(f, workingDirectory, args...)
-	resp := cursorAgentResponse{response: string(out)}
+	out, dur, err := c.runAgentWithArguments(f, workingDirectory, args...)
+	resp := cursorAgentResponse{response: string(out), stats: NewAgentStatistics(dur)}
 	return resp, err
 }
 
@@ -92,7 +97,7 @@ func (c *CursorAgent) Setup(f *w_go.FeedbackStyle) error {
 }
 
 func (c *CursorAgent) Version() (string, error) {
-	out, err := c.runAgentWithArguments(nil, "", "-v")
+	out, _, err := c.runAgentWithArguments(nil, "", "-v")
 	if err != nil {
 		return "", err
 	}

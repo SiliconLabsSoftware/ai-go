@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/SiliconLabsSoftware/util-go/w_go"
 )
@@ -23,12 +24,13 @@ type DummyAgent struct {
 
 type dummyAgentResponse struct {
 	response string
+	stats    AgentStatistics
 }
 
 func (r dummyAgentResponse) Response() string { return r.response }
 
 func (r dummyAgentResponse) Statistics() AgentStatistics {
-	return unknownAgentStatistics
+	return r.stats
 }
 
 func (d *DummyAgent) ConfiguredAgent() AvailableAgent {
@@ -36,13 +38,15 @@ func (d *DummyAgent) ConfiguredAgent() AvailableAgent {
 }
 
 func (d *DummyAgent) Prompt(task string, directory string, f *w_go.FeedbackStyle) (AgentResponse, error) {
+	start := time.Now()
 	if strings.Contains(task, "start with a string 'FINAL SCORE:'") {
 		score := rand.Intn(10) + 1
 		text := fmt.Sprintf("Looks like you're asking me for a score, so I'll give you a random one:\n FINAL SCORE: %d\n", score)
-		return dummyAgentResponse{response: text}, nil
+		return dummyAgentResponse{response: text, stats: NewAgentStatistics(time.Since(start))}, nil
 	}
 	return dummyAgentResponse{
 		response: "I don't really know. Why are you asking me this? I am a village idiot, so it's not likely you will get much help here!",
+		stats:    NewAgentStatistics(time.Since(start)),
 	}, nil
 }
 

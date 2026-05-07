@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/SiliconLabsSoftware/util-go/w_dev"
 	"github.com/SiliconLabsSoftware/util-go/w_go"
@@ -26,12 +27,13 @@ type OpenCodeAgent struct {
 
 type opencodeAgentResponse struct {
 	response string
+	stats    AgentStatistics
 }
 
 func (r opencodeAgentResponse) Response() string { return r.response }
 
 func (r opencodeAgentResponse) Statistics() AgentStatistics {
-	return unknownAgentStatistics
+	return r.stats
 }
 
 func (c *OpenCodeAgent) ConfiguredAgent() AvailableAgent {
@@ -45,8 +47,10 @@ func (c *OpenCodeAgent) Prompt(prompt string, workingDir string, f *w_go.Feedbac
 		cmd.Dir = workingDir
 	}
 	fmt.Printf("%s Running OpenCode agent: %s %s\n", f.Emoji(w_go.EmojiBee), opencodeBinary, strings.Join(args, " "))
+	start := time.Now()
 	out, err := cmd.CombinedOutput()
-	resp := opencodeAgentResponse{response: string(out)}
+	dur := time.Since(start)
+	resp := opencodeAgentResponse{response: string(out), stats: NewAgentStatistics(dur)}
 	return resp, err
 }
 

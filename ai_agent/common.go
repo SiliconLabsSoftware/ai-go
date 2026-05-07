@@ -191,8 +191,10 @@ func (s simpleAgentStatistics) Duration() time.Duration { return s.duration }
 func (s simpleAgentStatistics) NumTokens() int          { return s.numTokens }
 func (s simpleAgentStatistics) CostUsd() float64        { return s.costUsd }
 
-// unknownAgentStatistics is used when an agent does not collect usage metrics yet.
-var unknownAgentStatistics AgentStatistics = simpleAgentStatistics{}
+// NewAgentStatistics returns statistics for a completed agent run. Unknown fields (tokens, cost) are zero until filled in.
+func NewAgentStatistics(duration time.Duration) AgentStatistics {
+	return simpleAgentStatistics{duration: duration}
+}
 
 type InstalledAgent interface {
 	Name() string
