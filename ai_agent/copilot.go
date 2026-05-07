@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/SiliconLabsSoftware/util-go/w_dev"
 	"github.com/SiliconLabsSoftware/util-go/w_go"
@@ -24,6 +25,17 @@ const copilotSetupUrl = "https://gh.io/copilot-install"
 type CopilotAgent struct {
 	name  string
 	agent AvailableAgent
+}
+
+type copilotAgentResponse struct {
+	response string
+	stats    AgentStatistics
+}
+
+func (r copilotAgentResponse) Response() string { return r.response }
+
+func (r copilotAgentResponse) Statistics() AgentStatistics {
+	return r.stats
 }
 
 func copilotBinaryPath() string {
@@ -42,8 +54,8 @@ func copilotBinaryPath() string {
 }
 
 // runAgentWithArguments runs the Copilot binary in workingDir (empty string leaves cmd.Dir unset)
-// with the given argv and returns combined stdout and stderr.
-func (c *CopilotAgent) runAgentWithArguments(f *w_go.FeedbackStyle, workingDir string, args ...string) ([]byte, error) {
+// with the given argv and returns combined stdout and stderr. elapsed is the wall time from subprocess start until exit.
+func (c *CopilotAgent) runAgentWithArguments(f *w_go.FeedbackStyle, workingDir string, args ...string) (out []byte, elapsed time.Duration, err error) {
 	if f != nil {
 		fmt.Printf("%s Running Copilot CLI agent: %s %s\n", f.Emoji(w_go.EmojiBee), copilotBinaryPath(), strings.Join(args, " "))
 	}
@@ -51,26 +63,27 @@ func (c *CopilotAgent) runAgentWithArguments(f *w_go.FeedbackStyle, workingDir s
 	if workingDir != "" {
 		cmd.Dir = workingDir
 	}
-	return cmd.CombinedOutput()
+	start := time.Now()
+	out, err = cmd.CombinedOutput()
+	elapsed = time.Since(start)
+	return out, elapsed, err
 }
 
 func (c *CopilotAgent) ConfiguredAgent() AvailableAgent {
 	return c.agent
 }
 
-func (c *CopilotAgent) Prompt(prompt string, workingDirectory string, f *w_go.FeedbackStyle) (string, error) {
+func (c *CopilotAgent) Prompt(prompt string, workingDirectory string, f *w_go.FeedbackStyle) (AgentResponse, error) {
 	args := []string{"--yolo"}
 	args = append(args, copilotModelCLIArgs()...)
 	args = append(args, "-p", prompt)
-	out, err := c.runAgentWithArguments(f, workingDirectory, args...)
-	if err != nil {
-		return string(out), err
-	}
-	return string(out), nil
+	out, dur, err := c.runAgentWithArguments(f, workingDirectory, args...)
+	resp := copilotAgentResponse{response: string(out), stats: NewAgentStatistics(dur)}
+	return resp, err
 }
 
 func (c *CopilotAgent) Version() (string, error) {
-	out, err := c.runAgentWithArguments(nil, "", "-v")
+	out, _, err := c.runAgentWithArguments(nil, "", "-v")
 	if err != nil {
 		return "", err
 	}

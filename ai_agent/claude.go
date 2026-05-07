@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/SiliconLabsSoftware/util-go/w_dev"
 	"github.com/SiliconLabsSoftware/util-go/w_go"
@@ -23,12 +24,24 @@ type ClaudeAgent struct {
 	agent AvailableAgent
 }
 
+type claudeAgentResponse struct {
+	response string
+	stats    AgentStatistics
+}
+
+func (r claudeAgentResponse) Response() string { return r.response }
+
+func (r claudeAgentResponse) Statistics() AgentStatistics {
+	return r.stats
+}
+
 func (c *ClaudeAgent) ConfiguredAgent() AvailableAgent {
 	return c.agent
 }
 
-func (c *ClaudeAgent) Prompt(prompt string, workingDirectory string, f *w_go.FeedbackStyle) (string, error) {
-	return "", nil
+func (c *ClaudeAgent) Prompt(prompt string, workingDirectory string, f *w_go.FeedbackStyle) (AgentResponse, error) {
+	start := time.Now()
+	return claudeAgentResponse{response: "", stats: NewAgentStatistics(time.Since(start))}, nil
 }
 
 func (c *ClaudeAgent) Name() string {

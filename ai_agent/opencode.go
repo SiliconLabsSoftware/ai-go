@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/SiliconLabsSoftware/util-go/w_dev"
 	"github.com/SiliconLabsSoftware/util-go/w_go"
@@ -24,22 +25,33 @@ type OpenCodeAgent struct {
 	configuredAgent AvailableAgent
 }
 
+type opencodeAgentResponse struct {
+	response string
+	stats    AgentStatistics
+}
+
+func (r opencodeAgentResponse) Response() string { return r.response }
+
+func (r opencodeAgentResponse) Statistics() AgentStatistics {
+	return r.stats
+}
+
 func (c *OpenCodeAgent) ConfiguredAgent() AvailableAgent {
 	return c.configuredAgent
 }
 
-func (c *OpenCodeAgent) Prompt(prompt string, workingDir string, f *w_go.FeedbackStyle) (string, error) {
+func (c *OpenCodeAgent) Prompt(prompt string, workingDir string, f *w_go.FeedbackStyle) (AgentResponse, error) {
 	args := []string{opencodeBinary, "run", prompt}
 	cmd := exec.Command("npx", args...)
 	if workingDir != "" {
 		cmd.Dir = workingDir
 	}
 	fmt.Printf("%s Running OpenCode agent: %s %s\n", f.Emoji(w_go.EmojiBee), opencodeBinary, strings.Join(args, " "))
+	start := time.Now()
 	out, err := cmd.CombinedOutput()
-	if err != nil {
-		return string(out), err
-	}
-	return string(out), nil
+	dur := time.Since(start)
+	resp := opencodeAgentResponse{response: string(out), stats: NewAgentStatistics(dur)}
+	return resp, err
 }
 
 func (*OpenCodeAgent) PathAddition() string {
