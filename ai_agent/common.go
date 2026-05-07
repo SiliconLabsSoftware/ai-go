@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/SiliconLabsSoftware/util-go/w_go"
 )
@@ -175,20 +176,20 @@ type AgentResponse interface {
 }
 
 type AgentStatistics interface {
-	DurationNs() int64
+	Duration() time.Duration
 	NumTokens() int
 	CostUsd() float64
 }
 
 type simpleAgentStatistics struct {
-	durationNs int64
-	numTokens  int
-	costUsd    float64
+	duration  time.Duration
+	numTokens int
+	costUsd   float64
 }
 
-func (s simpleAgentStatistics) DurationNs() int64 { return s.durationNs }
-func (s simpleAgentStatistics) NumTokens() int    { return s.numTokens }
-func (s simpleAgentStatistics) CostUsd() float64  { return s.costUsd }
+func (s simpleAgentStatistics) Duration() time.Duration { return s.duration }
+func (s simpleAgentStatistics) NumTokens() int          { return s.numTokens }
+func (s simpleAgentStatistics) CostUsd() float64        { return s.costUsd }
 
 // unknownAgentStatistics is used when an agent does not collect usage metrics yet.
 var unknownAgentStatistics AgentStatistics = simpleAgentStatistics{}
