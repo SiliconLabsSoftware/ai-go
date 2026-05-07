@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -17,7 +18,7 @@ import (
 	"github.com/SiliconLabsSoftware/util-go/w_go"
 )
 
-const claudeBinary = "claude"
+const claudeSetupUrl = "https://claude.ai/install.sh"
 
 type ClaudeAgent struct {
 	name  string
@@ -30,6 +31,24 @@ type claudeAgentResponse struct {
 }
 
 func (r claudeAgentResponse) Response() string { return r.response }
+
+func claudeBinaryPath() string {
+	return collectBinaryPath("~/.local/bin/", "claude")
+}
+
+func (c *ClaudeAgent) runAgentWithArguments(f *w_go.FeedbackStyle, workingDir string, args ...string) (out []byte, elapsed time.Duration, err error) {
+	if f != nil {
+		fmt.Printf("%s Running Claude CLI agent: %s %s\n", f.Emoji(w_go.EmojiBee), claudeBinaryPath(), strings.Join(args, " "))
+	}
+	cmd := exec.Command(claudeBinaryPath(), args...)
+	if workingDir != "" {
+		cmd.Dir = workingDir
+	}
+	start := time.Now()
+	out, err = cmd.CombinedOutput()
+	elapsed = time.Since(start)
+	return out, elapsed, err
+}
 
 func (r claudeAgentResponse) Statistics() AgentStatistics {
 	return r.stats
@@ -49,7 +68,7 @@ func (c *ClaudeAgent) Name() string {
 }
 
 func (c *ClaudeAgent) Setup(f *w_go.FeedbackStyle) error {
-	return w_dev.NpmInstall("@anthropic-ai/claude-code")
+	return w_dev.CurlAndPipeToShell(claudeSetupUrl)
 }
 
 func (*ClaudeAgent) PathAddition() string {
@@ -57,7 +76,11 @@ func (*ClaudeAgent) PathAddition() string {
 }
 
 func (c *ClaudeAgent) Version() (string, error) {
-	return npxRunVersion(claudeBinary)
+	out, _, err := c.runAgentWithArguments(nil, "", "-v")
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(string(out)), nil
 }
 
 // claudeConfigPath returns the user Claude config path (~/.claude.json).

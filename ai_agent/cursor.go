@@ -44,18 +44,7 @@ func (c *CursorAgent) ConfiguredAgent() AvailableAgent {
 
 // Internal methods.
 func cursorBinaryPath() string {
-	const cursorBinary = "agent"
-	const cursorInstallLocation = "~/.local/bin/"
-
-	// concoct a full path out of this
-	if strings.HasPrefix(cursorInstallLocation, "~") {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return cursorBinary // fallback to just the binary name, hoping it's in PATH
-		}
-		return filepath.Join(home, cursorInstallLocation[1:], cursorBinary)
-	}
-	return filepath.Join(cursorInstallLocation, cursorBinary)
+	return collectBinaryPath("~/.local/bin/", "agent")
 }
 
 // runAgentWithArguments runs the Cursor agent binary in workingDir (empty string leaves cmd.Dir unset)
