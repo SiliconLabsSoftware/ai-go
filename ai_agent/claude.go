@@ -44,6 +44,19 @@ func (c *ClaudeAgent) runAgentWithArguments(f *w_go.FeedbackStyle, workingDir st
 	if workingDir != "" {
 		cmd.Dir = workingDir
 	}
+	// Now set the environment:
+	//   - use the base environment.
+	//   - if SILABS_LITELLM_SERVER exists, then set the ANTHROPIC_BASE_URL to the same value.
+	//   - if SILABS_LITELLM_TOKEN exists, then set the ANTHROPIC_AUTH_TOKEN to the same value.
+	env := os.Environ()
+	if server := os.Getenv("SILABS_LITELLM_SERVER"); server != "" {
+		env = append(env, "ANTHROPIC_BASE_URL="+server)
+	}
+	if token := os.Getenv("SILABS_LITELLM_TOKEN"); token != "" {
+		env = append(env, "ANTHROPIC_AUTH_TOKEN="+token)
+	}
+	cmd.Env = env
+
 	start := time.Now()
 	out, err = cmd.CombinedOutput()
 	elapsed = time.Since(start)
@@ -239,7 +252,24 @@ func (c *ClaudeAgent) SetDefaultModel(model string) error {
 }
 
 func claudeAgentEnvVarDocs() []EnvVarDoc {
-	return nil
+	return []EnvVarDoc{
+		{
+			Name:        "SILABS_LITELLM_TOKEN",
+			Required:    false,
+			Description: "If set when auth.json is missing, `gavel agent setup` writes it into OpenCode auth.json (silabs-litellm API key). If unset, setup skips that step.",
+		},
+		{
+			Name:        "SILABS_LITELLM_SERVER",
+			Required:    false,
+			Description: "Together with SILABS_LITELLM_MODEL, used when ~/.config/opencode/opencode.json is missing to write a default LiteLLM/OpenAI-compatible provider block during setup.",
+		},
+		{
+			Name:        "SILABS_LITELLM_MODEL",
+			Required:    false,
+			Description: "Model id for that default provider block; both SILABS_LITELLM_SERVER and this must be set for the config file to be written. If either is unset, setup skips that step.",
+		},
+	}
+
 }
 
 func claudeAgentSummary() string {

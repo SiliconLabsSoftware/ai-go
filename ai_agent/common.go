@@ -136,7 +136,6 @@ func npxRunVersion(binary string) (string, error) {
 }
 
 func collectBinaryPath(location string, binary string) string {
-
 	// concoct a full path out of this
 	if strings.HasPrefix(location, "~") {
 		home, err := os.UserHomeDir()
