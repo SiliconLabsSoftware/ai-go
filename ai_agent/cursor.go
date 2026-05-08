@@ -44,18 +44,7 @@ func (c *CursorAgent) ConfiguredAgent() AvailableAgent {
 
 // Internal methods.
 func cursorBinaryPath() string {
-	const cursorBinary = "agent"
-	const cursorInstallLocation = "~/.local/bin/"
-
-	// concoct a full path out of this
-	if strings.HasPrefix(cursorInstallLocation, "~") {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return cursorBinary // fallback to just the binary name, hoping it's in PATH
-		}
-		return filepath.Join(home, cursorInstallLocation[1:], cursorBinary)
-	}
-	return filepath.Join(cursorInstallLocation, cursorBinary)
+	return collectBinaryPath("~/.local/bin/", "agent")
 }
 
 // runAgentWithArguments runs the Cursor agent binary in workingDir (empty string leaves cmd.Dir unset)
@@ -74,12 +63,17 @@ func (c *CursorAgent) runAgentWithArguments(f *w_go.FeedbackStyle, workingDir st
 	return out, elapsed, err
 }
 
-func (c *CursorAgent) Prompt(prompt string, workingDirectory string, f *w_go.FeedbackStyle) (AgentResponse, error) {
+func (c *CursorAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, error) {
 	// We pass in --trust which automatically trusts this directory.
 	args := []string{"--trust", "--approve-mcps"}
 	args = append(args, cursorModelCLIArgs()...)
+	if opts.SessionID != "" {
+		args = append(args, "--resume", opts.SessionID)
+	} else if opts.ContinueSession {
+		args = append(args, "--continue")
+	}
 	args = append(args, "-p", prompt)
-	out, dur, err := c.runAgentWithArguments(f, workingDirectory, args...)
+	out, dur, err := c.runAgentWithArguments(opts.Style, opts.Directory, args...)
 	resp := cursorAgentResponse{response: string(out), stats: NewAgentStatistics(dur)}
 	return resp, err
 }

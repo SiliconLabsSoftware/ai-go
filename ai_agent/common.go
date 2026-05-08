@@ -8,7 +8,9 @@ package ai_agent
 import (
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -131,4 +133,16 @@ func npxRunVersion(binary string) (string, error) {
 		return "", err
 	}
 	return strings.TrimSpace(string(out)), nil
+}
+
+func collectBinaryPath(location string, binary string) string {
+	// concoct a full path out of this
+	if strings.HasPrefix(location, "~") {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return binary // fallback to just the binary name, hoping it's in PATH
+		}
+		return filepath.Join(home, location[1:], binary)
+	}
+	return filepath.Join(location, binary)
 }

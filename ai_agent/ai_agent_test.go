@@ -77,7 +77,7 @@ func TestAllAvailableAgentsSetupAndVersion(t *testing.T) {
 
 	f := &w_go.FeedbackStyle{NoEmoji: true, Quiet: true}
 
-	for _, name := range AllAvailableAgents() {
+	for _, name := range AllEnabledAgents() {
 		t.Run(name, func(t *testing.T) {
 			ia, err := ActivateAgent(name)
 			if err != nil {
@@ -369,7 +369,7 @@ func TestDummyAgentSetup(t *testing.T) {
 
 func TestDummyAgentAskQuestionScoring(t *testing.T) {
 	d := newDummyAgent()
-	ar, err := d.Prompt("Please start with a string 'FINAL SCORE:' and give a number", "", feedbackStyle())
+	ar, err := d.Prompt("Please start with a string 'FINAL SCORE:' and give a number", PromptOpts(feedbackStyle()))
 	if err != nil {
 		t.Fatalf("AskQuestion() error: %v", err)
 	}
@@ -381,7 +381,7 @@ func TestDummyAgentAskQuestionScoring(t *testing.T) {
 
 func TestDummyAgentAskQuestionGeneral(t *testing.T) {
 	d := newDummyAgent()
-	ar, err := d.Prompt("What is 2+2?", "", feedbackStyle())
+	ar, err := d.Prompt("What is 2+2?", PromptOpts(feedbackStyle()))
 	if err != nil {
 		t.Fatalf("AskQuestion() error: %v", err)
 	}
@@ -393,7 +393,7 @@ func TestDummyAgentAskQuestionGeneral(t *testing.T) {
 
 func TestDummyAgentRunTaskInADirectory(t *testing.T) {
 	d := newDummyAgent()
-	ar, err := d.Prompt("do something", "/tmp", feedbackStyle())
+	ar, err := d.Prompt("do something", PromptOptsInDir("/tmp", feedbackStyle()))
 	if err != nil {
 		t.Fatalf("RunTaskInADirectory() error: %v", err)
 	}
@@ -1441,7 +1441,7 @@ func TestClaudeListMcpServersNoMcpKey(t *testing.T) {
 
 func TestClaudeInferReturnsEmpty(t *testing.T) {
 	c := newClaudeAgent()
-	ar, err := c.Prompt("test", "", feedbackStyle())
+	ar, err := c.Prompt("test", PromptOpts(feedbackStyle()))
 	if err != nil {
 		t.Fatalf("AskQuestion() error: %v", err)
 	}
@@ -1453,7 +1453,7 @@ func TestClaudeInferReturnsEmpty(t *testing.T) {
 
 func TestClaudeRunTaskInADirectory(t *testing.T) {
 	c := newClaudeAgent()
-	ar, err := c.Prompt("test", "/tmp", feedbackStyle())
+	ar, err := c.Prompt("test", PromptOptsInDir("/tmp", feedbackStyle()))
 	if err != nil {
 		t.Fatalf("RunTaskInADirectory() error: %v", err)
 	}

@@ -37,7 +37,7 @@ func (d *DummyAgent) ConfiguredAgent() AvailableAgent {
 	return d.agent
 }
 
-func (d *DummyAgent) Prompt(task string, directory string, f *w_go.FeedbackStyle) (AgentResponse, error) {
+func (d *DummyAgent) Prompt(task string, opts PromptOptions) (AgentResponse, error) {
 	start := time.Now()
 	if strings.Contains(task, "start with a string 'FINAL SCORE:'") {
 		score := rand.Intn(10) + 1

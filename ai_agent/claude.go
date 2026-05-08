@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -17,7 +18,7 @@ import (
 	"github.com/SiliconLabsSoftware/util-go/w_go"
 )
 
-const claudeBinary = "claude"
+const claudeSetupUrl = "https://claude.ai/install.sh"
 
 type ClaudeAgent struct {
 	name  string
@@ -31,6 +32,37 @@ type claudeAgentResponse struct {
 
 func (r claudeAgentResponse) Response() string { return r.response }
 
+func claudeBinaryPath() string {
+	return collectBinaryPath("~/.local/bin/", "claude")
+}
+
+func (c *ClaudeAgent) runAgentWithArguments(f *w_go.FeedbackStyle, workingDir string, args ...string) (out []byte, elapsed time.Duration, err error) {
+	if f != nil {
+		fmt.Printf("%s Running Claude CLI agent: %s %s\n", f.Emoji(w_go.EmojiBee), claudeBinaryPath(), strings.Join(args, " "))
+	}
+	cmd := exec.Command(claudeBinaryPath(), args...)
+	if workingDir != "" {
+		cmd.Dir = workingDir
+	}
+	// Now set the environment:
+	//   - use the base environment.
+	//   - if SILABS_LITELLM_SERVER exists, then set the ANTHROPIC_BASE_URL to the same value.
+	//   - if SILABS_LITELLM_TOKEN exists, then set the ANTHROPIC_AUTH_TOKEN to the same value.
+	env := os.Environ()
+	if server := os.Getenv("SILABS_LITELLM_SERVER"); server != "" {
+		env = append(env, "ANTHROPIC_BASE_URL="+server)
+	}
+	if token := os.Getenv("SILABS_LITELLM_TOKEN"); token != "" {
+		env = append(env, "ANTHROPIC_AUTH_TOKEN="+token)
+	}
+	cmd.Env = env
+
+	start := time.Now()
+	out, err = cmd.CombinedOutput()
+	elapsed = time.Since(start)
+	return out, elapsed, err
+}
+
 func (r claudeAgentResponse) Statistics() AgentStatistics {
 	return r.stats
 }
@@ -39,7 +71,7 @@ func (c *ClaudeAgent) ConfiguredAgent() AvailableAgent {
 	return c.agent
 }
 
-func (c *ClaudeAgent) Prompt(prompt string, workingDirectory string, f *w_go.FeedbackStyle) (AgentResponse, error) {
+func (c *ClaudeAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, error) {
 	start := time.Now()
 	return claudeAgentResponse{response: "", stats: NewAgentStatistics(time.Since(start))}, nil
 }
@@ -49,7 +81,7 @@ func (c *ClaudeAgent) Name() string {
 }
 
 func (c *ClaudeAgent) Setup(f *w_go.FeedbackStyle) error {
-	return w_dev.NpmInstall("@anthropic-ai/claude-code")
+	return w_dev.CurlAndPipeToShell(claudeSetupUrl)
 }
 
 func (*ClaudeAgent) PathAddition() string {
@@ -57,7 +89,11 @@ func (*ClaudeAgent) PathAddition() string {
 }
 
 func (c *ClaudeAgent) Version() (string, error) {
-	return npxRunVersion(claudeBinary)
+	out, _, err := c.runAgentWithArguments(nil, "", "-v")
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(string(out)), nil
 }
 
 // claudeConfigPath returns the user Claude config path (~/.claude.json).
@@ -216,7 +252,24 @@ func (c *ClaudeAgent) SetDefaultModel(model string) error {
 }
 
 func claudeAgentEnvVarDocs() []EnvVarDoc {
-	return nil
+	return []EnvVarDoc{
+		{
+			Name:        "SILABS_LITELLM_TOKEN",
+			Required:    false,
+			Description: "If set when auth.json is missing, `gavel agent setup` writes it into OpenCode auth.json (silabs-litellm API key). If unset, setup skips that step.",
+		},
+		{
+			Name:        "SILABS_LITELLM_SERVER",
+			Required:    false,
+			Description: "Together with SILABS_LITELLM_MODEL, used when ~/.config/opencode/opencode.json is missing to write a default LiteLLM/OpenAI-compatible provider block during setup.",
+		},
+		{
+			Name:        "SILABS_LITELLM_MODEL",
+			Required:    false,
+			Description: "Model id for that default provider block; both SILABS_LITELLM_SERVER and this must be set for the config file to be written. If either is unset, setup skips that step.",
+		},
+	}
+
 }
 
 func claudeAgentSummary() string {

@@ -43,7 +43,7 @@ var agents = map[string]AvailableAgent{
 	CLAUDE: {
 		Name:                 "Anthropic Claude CLI agent",
 		DocumentationUrl:     "https://code.claude.com/docs/en/cli-reference",
-		IsEnabled:            true, // IT is blocking this
+		IsEnabled:            false, // IT is blocking this
 		InstallationFunction: activateClaudeAgent,
 		envVarDocs:           claudeAgentEnvVarDocs,
 		summary:              claudeAgentSummary,
@@ -52,7 +52,7 @@ var agents = map[string]AvailableAgent{
 	OPENCODE: {
 		Name:                 "Open Code CLI agent",
 		DocumentationUrl:     "https://opencode.ai/install",
-		IsEnabled:            true, // IT is blocking this
+		IsEnabled:            true,
 		InstallationFunction: activateOpenCodeAgent,
 		envVarDocs:           opencodeAgentEnvVarDocs,
 		summary:              opencodeAgentSummary,

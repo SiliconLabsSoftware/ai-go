@@ -40,13 +40,24 @@ func (c *OpenCodeAgent) ConfiguredAgent() AvailableAgent {
 	return c.configuredAgent
 }
 
-func (c *OpenCodeAgent) Prompt(prompt string, workingDir string, f *w_go.FeedbackStyle) (AgentResponse, error) {
-	args := []string{opencodeBinary, "run", prompt}
-	cmd := exec.Command("npx", args...)
-	if workingDir != "" {
-		cmd.Dir = workingDir
+func (c *OpenCodeAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, error) {
+	args := []string{opencodeBinary, "run"}
+	if opts.SessionID != "" {
+		args = append(args, "--session", opts.SessionID)
 	}
-	fmt.Printf("%s Running OpenCode agent: %s %s\n", f.Emoji(w_go.EmojiBee), opencodeBinary, strings.Join(args, " "))
+	if opts.ContinueSession {
+		args = append(args, "--continue")
+	}
+	args = append(args, prompt)
+	cmd := exec.Command("npx", args...)
+	if opts.Directory != "" {
+		cmd.Dir = opts.Directory
+	}
+	if opts.Style != nil {
+		fmt.Printf("%s Running OpenCode agent: %s %s\n", opts.Style.Emoji(w_go.EmojiBee), opencodeBinary, strings.Join(args, " "))
+	} else {
+		fmt.Printf("Running OpenCode agent: %s %s\n", opencodeBinary, strings.Join(args, " "))
+	}
 	start := time.Now()
 	out, err := cmd.CombinedOutput()
 	dur := time.Since(start)

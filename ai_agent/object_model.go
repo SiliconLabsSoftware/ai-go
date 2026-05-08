@@ -11,6 +11,56 @@ import (
 	"github.com/SiliconLabsSoftware/util-go/w_go"
 )
 
+// PromptOptions configures InstalledAgent.Prompt: working directory, whether to continue
+// a prior backend session when supported, an optional explicit session/chat id, and feedback style (may be nil).
+// When SessionID is non-empty, backends that support it resume or attach to that session (and take precedence over ContinueSession alone).
+type PromptOptions struct {
+	Directory       string
+	ContinueSession bool
+	SessionID       string
+	Style           *w_go.FeedbackStyle
+}
+
+// NewPromptOptions builds PromptOptions with explicit fields (use PromptOpts / PromptOptsInDir / etc. for common cases).
+func NewPromptOptions(directory string, continueSession bool, sessionID string, style *w_go.FeedbackStyle) PromptOptions {
+	return PromptOptions{
+		Directory:       directory,
+		ContinueSession: continueSession,
+		SessionID:       sessionID,
+		Style:           style,
+	}
+}
+
+// PromptOpts is a new session with no working-directory override, only feedback style.
+func PromptOpts(style *w_go.FeedbackStyle) PromptOptions {
+	return NewPromptOptions("", false, "", style)
+}
+
+// PromptOptsInDir is a new session rooted in directory.
+func PromptOptsInDir(directory string, style *w_go.FeedbackStyle) PromptOptions {
+	return NewPromptOptions(directory, false, "", style)
+}
+
+// PromptOptsContinue continues the previous session with the given working directory.
+func PromptOptsContinue(directory string, style *w_go.FeedbackStyle) PromptOptions {
+	return NewPromptOptions(directory, true, "", style)
+}
+
+// PromptOptsContinueHeadless continues the previous session without changing working directory.
+func PromptOptsContinueHeadless(style *w_go.FeedbackStyle) PromptOptions {
+	return NewPromptOptions("", true, "", style)
+}
+
+// PromptOptsWithSessionID resumes or targets the given backend session id (empty working directory).
+func PromptOptsWithSessionID(sessionID string, style *w_go.FeedbackStyle) PromptOptions {
+	return NewPromptOptions("", false, sessionID, style)
+}
+
+// PromptOptsInDirWithSessionID sets working directory and explicit session id for backends that support both.
+func PromptOptsInDirWithSessionID(directory, sessionID string, style *w_go.FeedbackStyle) PromptOptions {
+	return NewPromptOptions(directory, false, sessionID, style)
+}
+
 // These structs describe the "agent supported" by this library. It doesn't mean it's installed, or ready to use.
 // It's just metadata that tells you HOW to install the agent, essentially.
 type AvailableAgent struct {
@@ -28,7 +78,8 @@ type AvailableAgent struct {
 type InstalledAgent interface {
 	Name() string
 	PathAddition() string // Returns the directory to where the binary is, for path purpose.
-	Prompt(prompt string, directory string, f *w_go.FeedbackStyle) (AgentResponse, error)
+	// Prompt sends the text prompt; opts carries directory, session behavior, optional SessionID, and feedback style.
+	Prompt(prompt string, opts PromptOptions) (AgentResponse, error)
 	Version() (string, error)
 	Setup(f *w_go.FeedbackStyle) error
 	ConfiguredAgent() AvailableAgent
