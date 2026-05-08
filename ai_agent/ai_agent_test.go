@@ -77,7 +77,7 @@ func TestAllAvailableAgentsSetupAndVersion(t *testing.T) {
 
 	f := &w_go.FeedbackStyle{NoEmoji: true, Quiet: true}
 
-	for _, name := range AllAvailableAgents() {
+	for _, name := range AllEnabledAgents() {
 		t.Run(name, func(t *testing.T) {
 			ia, err := ActivateAgent(name)
 			if err != nil {
