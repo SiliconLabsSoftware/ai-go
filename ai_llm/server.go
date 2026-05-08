@@ -11,22 +11,22 @@ import (
 // is the first one in the list.
 var allServers = []*LlmServer{
 	{
-		Name:                  "litellm-aus",
-		Alias:                 []string{"a"},
-		ServerUrl:             "https://litellm-aus.silabs.net",
-		ServerType:            "vllm",
-		DefaultLanguageModel:  "gpt-5-mini",
-		DefaultEmbeddingModel: "databricks-gte-large-en",
-		ApiKeyVariable:        "LITELLM_AUS_SILABS_NET",
-	},
-	{
 		Name:                  "litellm",
 		Alias:                 []string{"l"},
 		ServerUrl:             "https://litellm.silabs.net",
 		ServerType:            "vllm",
-		DefaultLanguageModel:  "gpt-5-mini",
+		DefaultLanguageModel:  "local-default",
 		DefaultEmbeddingModel: "databricks-gte-large-en",
 		ApiKeyVariable:        "LITELLM_SILABS_NET",
+	},
+	{
+		Name:                  "litellm-aus",
+		Alias:                 []string{"a"},
+		ServerUrl:             "https://litellm-aus.silabs.net",
+		ServerType:            "vllm",
+		DefaultLanguageModel:  "local-default",
+		DefaultEmbeddingModel: "databricks-gte-large-en",
+		ApiKeyVariable:        "LITELLM_AUS_SILABS_NET",
 	},
 	{
 		Name:                  "prod",
