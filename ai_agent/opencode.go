@@ -42,6 +42,9 @@ func (c *OpenCodeAgent) ConfiguredAgent() AvailableAgent {
 
 func (c *OpenCodeAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, error) {
 	args := []string{opencodeBinary, "run"}
+	if opts.SessionID != "" {
+		args = append(args, "--session", opts.SessionID)
+	}
 	if opts.ContinueSession {
 		args = append(args, "--continue")
 	}

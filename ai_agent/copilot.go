@@ -76,7 +76,9 @@ func (c *CopilotAgent) ConfiguredAgent() AvailableAgent {
 func (c *CopilotAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, error) {
 	args := []string{"--yolo"}
 	args = append(args, copilotModelCLIArgs()...)
-	if opts.ContinueSession {
+	if opts.SessionID != "" {
+		args = append(args, "--resume="+opts.SessionID)
+	} else if opts.ContinueSession {
 		args = append(args, "--continue")
 	}
 	args = append(args, "-p", prompt)

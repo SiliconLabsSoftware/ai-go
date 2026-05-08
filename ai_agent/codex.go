@@ -43,9 +43,12 @@ func (c *CodexAgent) ConfiguredAgent() AvailableAgent {
 
 func (c *CodexAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, error) {
 	var cmd *exec.Cmd
-	if opts.ContinueSession {
+	switch {
+	case opts.SessionID != "":
+		cmd = exec.Command("npx", codexBinary, "exec", "resume", opts.SessionID, prompt)
+	case opts.ContinueSession:
 		cmd = exec.Command("npx", codexBinary, "exec", "resume", "--last", prompt)
-	} else {
+	default:
 		cmd = exec.Command("npx", codexBinary, "exec", prompt)
 	}
 	if opts.Directory != "" {

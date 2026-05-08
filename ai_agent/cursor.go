@@ -67,7 +67,9 @@ func (c *CursorAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, 
 	// We pass in --trust which automatically trusts this directory.
 	args := []string{"--trust", "--approve-mcps"}
 	args = append(args, cursorModelCLIArgs()...)
-	if opts.ContinueSession {
+	if opts.SessionID != "" {
+		args = append(args, "--resume", opts.SessionID)
+	} else if opts.ContinueSession {
 		args = append(args, "--continue")
 	}
 	args = append(args, "-p", prompt)
