@@ -41,10 +41,15 @@ func (c *CodexAgent) ConfiguredAgent() AvailableAgent {
 	return c.agent
 }
 
-func (c *CodexAgent) Prompt(prompt string, workingDir string, f *w_go.FeedbackStyle) (AgentResponse, error) {
-	cmd := exec.Command("npx", codexBinary, "exec", prompt)
-	if workingDir != "" {
-		cmd.Dir = workingDir
+func (c *CodexAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, error) {
+	var cmd *exec.Cmd
+	if opts.ContinueSession {
+		cmd = exec.Command("npx", codexBinary, "exec", "resume", "--last", prompt)
+	} else {
+		cmd = exec.Command("npx", codexBinary, "exec", prompt)
+	}
+	if opts.Directory != "" {
+		cmd.Dir = opts.Directory
 	}
 	start := time.Now()
 	out, err := cmd.CombinedOutput()

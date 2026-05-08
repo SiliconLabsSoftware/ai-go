@@ -71,7 +71,7 @@ func (c *ClaudeAgent) ConfiguredAgent() AvailableAgent {
 	return c.agent
 }
 
-func (c *ClaudeAgent) Prompt(prompt string, workingDirectory string, f *w_go.FeedbackStyle) (AgentResponse, error) {
+func (c *ClaudeAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, error) {
 	start := time.Now()
 	return claudeAgentResponse{response: "", stats: NewAgentStatistics(time.Since(start))}, nil
 }

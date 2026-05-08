@@ -63,12 +63,15 @@ func (c *CursorAgent) runAgentWithArguments(f *w_go.FeedbackStyle, workingDir st
 	return out, elapsed, err
 }
 
-func (c *CursorAgent) Prompt(prompt string, workingDirectory string, f *w_go.FeedbackStyle) (AgentResponse, error) {
+func (c *CursorAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, error) {
 	// We pass in --trust which automatically trusts this directory.
 	args := []string{"--trust", "--approve-mcps"}
 	args = append(args, cursorModelCLIArgs()...)
+	if opts.ContinueSession {
+		args = append(args, "--continue")
+	}
 	args = append(args, "-p", prompt)
-	out, dur, err := c.runAgentWithArguments(f, workingDirectory, args...)
+	out, dur, err := c.runAgentWithArguments(opts.Style, opts.Directory, args...)
 	resp := cursorAgentResponse{response: string(out), stats: NewAgentStatistics(dur)}
 	return resp, err
 }

@@ -73,11 +73,14 @@ func (c *CopilotAgent) ConfiguredAgent() AvailableAgent {
 	return c.agent
 }
 
-func (c *CopilotAgent) Prompt(prompt string, workingDirectory string, f *w_go.FeedbackStyle) (AgentResponse, error) {
+func (c *CopilotAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, error) {
 	args := []string{"--yolo"}
 	args = append(args, copilotModelCLIArgs()...)
+	if opts.ContinueSession {
+		args = append(args, "--continue")
+	}
 	args = append(args, "-p", prompt)
-	out, dur, err := c.runAgentWithArguments(f, workingDirectory, args...)
+	out, dur, err := c.runAgentWithArguments(opts.Style, opts.Directory, args...)
 	resp := copilotAgentResponse{response: string(out), stats: NewAgentStatistics(dur)}
 	return resp, err
 }
