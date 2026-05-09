@@ -86,14 +86,14 @@ func (sc ollamaServerContext) Embeddings(content string) ([]float64, error) {
 	return ollamaExtractEmbeddings(result)
 }
 
-func (sc ollamaServerContext) Completion(request string) (*gjson.Result, error) {
+func (sc ollamaServerContext) Completion(request string) (string, error) {
 	apiKey, err := sc.ApiKey()
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 
 	if sc.LanguageModel() == "" {
-		return nil, fmt.Errorf("no language model specified for server at %s", sc.serverUrl)
+		return "", fmt.Errorf("no language model specified for server at %s", sc.serverUrl)
 	}
 
 	var messages []ollamaCompletionMessage
@@ -105,13 +105,26 @@ func (sc ollamaServerContext) Completion(request string) (*gjson.Result, error) 
 	var input = ollamaCompletionRequest{
 		Model:    sc.LanguageModel(),
 		Messages: messages,
+		Stream:   false,
 	}
 
 	inputJson, err := json.Marshal(input)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
-	return ollamaRawApi(sc, apiKey, "POST", ollamaURIChatCompletions, inputJson)
+	result, err := ollamaRawApi(sc, apiKey, "POST", ollamaURIChatCompletions, inputJson)
+	if err != nil {
+		return "", err
+	}
+
+	return ollamaExtractFullResponse(result), nil
+}
+
+func ollamaExtractFullResponse(response *gjson.Result) string {
+	if response == nil {
+		return ""
+	}
+	return response.Get("message.content").String()
 }
 
 func (sc ollamaServerContext) RawApi(method string, uri string, inputJson []byte) (*gjson.Result, error) {
@@ -167,6 +180,7 @@ type ollamaCompletionMessage struct {
 type ollamaCompletionRequest struct {
 	Model    string                    `json:"model"`
 	Messages []ollamaCompletionMessage `json:"messages"`
+	Stream   bool                      `json:"stream"`
 }
 
 type ollamaEmbeddingsRequest struct {
@@ -227,12 +241,4 @@ func ollamaRawApi(sc LlmContext, authorizationKey string, method string, uri str
 		return nil, fmt.Errorf("error from server: %s", errorMessage)
 	}
 	return &result, nil
-}
-
-func OllamaHttpTimeoutSeconds() int {
-	return httpTimeoutS
-}
-
-func OllamaSetHttpTimeoutSeconds(seconds int) {
-	httpTimeoutS = seconds
 }

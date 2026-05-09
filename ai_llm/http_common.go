@@ -18,3 +18,11 @@ func createHttpClient() *http.Client {
 		Timeout:   time.Duration(httpTimeoutS) * time.Second,
 	}
 }
+
+func SetHttpTimeoutSeconds(seconds int) {
+	httpTimeoutS = seconds
+}
+
+func HttpTimeoutSeconds() int {
+	return httpTimeoutS
+}

@@ -87,14 +87,14 @@ func (sc vllmServerContext) Embeddings(content string) ([]float64, error) {
 	return vllmExtractEmbeddings(result)
 }
 
-func (sc vllmServerContext) Completion(request string) (*gjson.Result, error) {
+func (sc vllmServerContext) Completion(request string) (string, error) {
 	apiKey, err := sc.ApiKey()
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 
 	if sc.LanguageModel() == "" {
-		return nil, fmt.Errorf("no language model specified for server at %s", sc.serverUrl)
+		return "", fmt.Errorf("no language model specified for server at %s", sc.serverUrl)
 	}
 
 	var input = vllmCompletionRequest{
@@ -111,9 +111,30 @@ func (sc vllmServerContext) Completion(request string) (*gjson.Result, error) {
 
 	inputJson, err := json.Marshal(input)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
-	return vllmRawApi(sc, apiKey, "POST", vllmURIChatCompletions, inputJson)
+	result, err := vllmRawApi(sc, apiKey, "POST", vllmURIChatCompletions, inputJson)
+	if err != nil {
+		return "", err
+	}
+
+	return vllmExtractFullResponse(result), nil
+}
+
+func vllmExtractResponses(response *gjson.Result) []gjson.Result {
+	if response == nil {
+		return nil
+	}
+	return response.Get("choices.#.message.content").Array()
+}
+
+func vllmExtractFullResponse(response *gjson.Result) string {
+	resp := ""
+	resps := vllmExtractResponses(response)
+	for _, choice := range resps {
+		resp = resp + "\n" + choice.String()
+	}
+	return resp
 }
 
 func (sc vllmServerContext) RawApi(method string, uri string, inputJson []byte) (*gjson.Result, error) {
@@ -238,12 +259,4 @@ func vllmRawApi(sc LlmContext, authorizationKey string, method string, uri strin
 		return nil, fmt.Errorf("error from server: %s", errorMessage)
 	}
 	return &result, nil
-}
-
-func HttpTimeoutSeconds() int {
-	return httpTimeoutS
-}
-
-func SetHttpTimeoutSeconds(seconds int) {
-	httpTimeoutS = seconds
 }

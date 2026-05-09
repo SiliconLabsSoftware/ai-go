@@ -55,7 +55,7 @@ type LlmContext interface {
 	ServerUrl(uri string) string                                               // Construct a full URL to a given uri.
 	LanguageModel() string                                                     // Model to use
 	EmbeddingModel() string                                                    // Embedding model to use
-	Completion(request string) (*gjson.Result, error)                          // Performs a prompt completion.
+	Completion(request string) (string, error)                                 // Performs a prompt completion.
 	Embeddings(content string) ([]float64, error)                              // Performs an embeddings query.
 	ApiKey() (string, error)                                                   // Returns the specific API key.
 	RawApi(method string, uri string, inputJson []byte) (*gjson.Result, error) // Run a raw API call and print result.
