@@ -11,12 +11,18 @@ import (
 	"net/http"
 	"os"
 	"strconv"
-	"time"
 
 	"github.com/tidwall/gjson"
 )
 
-var httpTimeoutS = 600
+const (
+	vllmURIChatCompletions = "/chat/completions"
+	vllmURIEmbeddings      = "/embeddings"
+	vllmURIModels          = "/models"
+	vllmURIModelInfo       = "/model/info"
+	vllmURIModelGroupInfo  = "/model_group/info"
+	vllmURIKeyInfo         = "/key/info"
+)
 
 // Interface implementation for VLLM server
 
@@ -48,12 +54,14 @@ func (sc vllmServerContext) EmbeddingModel() string {
 }
 
 func (sc vllmServerContext) ApiKey() (string, error) {
+	if sc.apiKeyVariable == "" {
+		return "", nil
+	}
 	apiKey := os.Getenv(sc.apiKeyVariable)
 	if apiKey == "" {
 		return "", fmt.Errorf("missing API key environment variable: %s", sc.apiKeyVariable)
-	} else {
-		return apiKey, nil
 	}
+	return apiKey, nil
 }
 
 func (sc vllmServerContext) Embeddings(content string) ([]float64, error) {
@@ -71,18 +79,22 @@ func (sc vllmServerContext) Embeddings(content string) ([]float64, error) {
 		return nil, err
 	}
 
-	result, err := vllmRawApi(sc, apiKey, "POST", embeddingsUri, []byte(inputJson))
+	result, err := vllmRawApi(sc, apiKey, "POST", vllmURIEmbeddings, []byte(inputJson))
 	if err != nil {
 		return nil, err
 	}
 
-	return ExtractEmbeddings(result)
+	return vllmExtractEmbeddings(result)
 }
 
 func (sc vllmServerContext) Completion(request string) (*gjson.Result, error) {
 	apiKey, err := sc.ApiKey()
 	if err != nil {
 		return nil, err
+	}
+
+	if sc.LanguageModel() == "" {
+		return nil, fmt.Errorf("no language model specified for server at %s", sc.serverUrl)
 	}
 
 	var input = vllmCompletionRequest{
@@ -101,8 +113,7 @@ func (sc vllmServerContext) Completion(request string) (*gjson.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-
-	return vllmRawApi(sc, apiKey, "POST", chatCompletion, inputJson)
+	return vllmRawApi(sc, apiKey, "POST", vllmURIChatCompletions, inputJson)
 }
 
 func (sc vllmServerContext) RawApi(method string, uri string, inputJson []byte) (*gjson.Result, error) {
@@ -113,9 +124,50 @@ func (sc vllmServerContext) RawApi(method string, uri string, inputJson []byte) 
 	return vllmRawApi(sc, auth, method, uri, inputJson)
 }
 
-// API URIs.
-const chatCompletion = "/chat/completions"
-const embeddingsUri = "/embeddings"
+func (sc vllmServerContext) PrintServerModelList() error {
+	result, err := sc.RawApi("GET", vllmURIModels, nil)
+	if err != nil {
+		return err
+	}
+	res := result.Get("data.#.id")
+	if len(res.Array()) == 0 {
+		fmt.Printf("=======> RAW Answer from server '%s':\n\n%v\n\n<=======\n",
+			sc.ServerUrl(""), result.Get("@pretty:{\"sortKeys\":true}"))
+	} else {
+		fmt.Printf("Model count: %d\n", len(res.Array()))
+		for _, model := range res.Array() {
+			fmt.Printf("   - %s\n", model.String())
+		}
+	}
+	return nil
+}
+
+func (sc vllmServerContext) PrintServerModelInfo() error {
+	response, err := sc.RawApi("GET", vllmURIModelInfo, nil)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Model info:\n %v\n", response.Get("@pretty:{\"sortKeys\":true}"))
+	return nil
+}
+
+func (sc vllmServerContext) PrintServerModelGroups() error {
+	response, err := sc.RawApi("GET", vllmURIModelGroupInfo, nil)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Model group info:\n %v\n", response.Get("@pretty:{\"sortKeys\":true}"))
+	return nil
+}
+
+func (sc vllmServerContext) PrintServerKeyInfo() error {
+	result, err := sc.RawApi("GET", vllmURIKeyInfo, nil)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Key info:\n %v\n", result.Get("@pretty:{\"sortKeys\":true}"))
+	return nil
+}
 
 type vllmCompletionMessage struct {
 	Role    string `json:"role"`
@@ -134,7 +186,7 @@ type vllmEmbeddingsRequest struct {
 	Input string `json:"input"`
 }
 
-func ExtractEmbeddings(response *gjson.Result) ([]float64, error) {
+func vllmExtractEmbeddings(response *gjson.Result) ([]float64, error) {
 	r := response.Get("data.0.embedding")
 	var embeddings []float64
 	for _, embedding := range r.Array() {
@@ -163,6 +215,13 @@ func vllmRawApi(sc LlmContext, authorizationKey string, method string, uri strin
 	if err != nil {
 		return nil, err
 	}
+	if response.StatusCode < 200 || response.StatusCode > 299 {
+		responseData, err := io.ReadAll(response.Body)
+		if err != nil {
+			return nil, fmt.Errorf("HTTP %d: unable to read response body: %w", response.StatusCode, err)
+		}
+		return nil, fmt.Errorf("HTTP %d: %s", response.StatusCode, string(responseData))
+	}
 
 	responseData, err := io.ReadAll(response.Body)
 	if err != nil {
@@ -187,13 +246,4 @@ func HttpTimeoutSeconds() int {
 
 func SetHttpTimeoutSeconds(seconds int) {
 	httpTimeoutS = seconds
-}
-
-// Create default HTTP client under the hood.
-func createHttpClient() *http.Client {
-	tr := &http.Transport{}
-	return &http.Client{
-		Transport: tr,
-		Timeout:   time.Duration(httpTimeoutS) * time.Second,
-	}
 }

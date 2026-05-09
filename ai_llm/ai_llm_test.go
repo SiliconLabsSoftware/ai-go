@@ -1,6 +1,7 @@
 package ai_llm
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 	"testing"
@@ -8,6 +9,19 @@ import (
 
 	"github.com/tidwall/gjson"
 )
+
+func TestLlmHostTypeJSON(t *testing.T) {
+	var h LlmHostType
+	if err := json.Unmarshal([]byte(`"vllm"`), &h); err != nil || h != LlmHostTypeVllm {
+		t.Fatalf(`Unmarshal "vllm": err=%v got=%q`, err, h)
+	}
+	if err := json.Unmarshal([]byte(`"ollama"`), &h); err != nil || h != LlmHostTypeOllama {
+		t.Fatalf(`Unmarshal "ollama": err=%v got=%q`, err, h)
+	}
+	if err := json.Unmarshal([]byte(`"unknown"`), &h); err == nil {
+		t.Fatal("expected error for unknown server_type")
+	}
+}
 
 func TestDefaultServer(t *testing.T) {
 	s := DefaultServer()
@@ -21,6 +35,9 @@ func TestDefaultServer(t *testing.T) {
 
 func TestCreateServerContext(t *testing.T) {
 	for _, s := range allServers {
+		if s.ServerType != LlmHostTypeVllm && s.ServerType != LlmHostTypeOllama {
+			continue
+		}
 		t.Run(s.Name, func(t *testing.T) {
 			ctx, err := CreateServerContext(s.Name, "", "")
 			if err != nil {
@@ -64,6 +81,9 @@ func TestAllServersBaseURLsReachable(t *testing.T) {
 	client := &http.Client{Timeout: 30 * time.Second}
 
 	for _, s := range allServers {
+		if s.ServerUrl == "" {
+			continue
+		}
 		t.Run(s.Name, func(t *testing.T) {
 			t.Parallel()
 			req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, s.ServerUrl, nil)
@@ -91,9 +111,12 @@ func TestAllServersAPIPathsReachable(t *testing.T) {
 	}
 
 	client := &http.Client{Timeout: 30 * time.Second}
-	paths := []string{chatCompletion, embeddingsUri}
+	paths := []string{vllmURIChatCompletions, vllmURIEmbeddings}
 
 	for _, s := range allServers {
+		if s.ServerUrl == "" {
+			continue
+		}
 		for _, path := range paths {
 			t.Run(s.Name+path, func(t *testing.T) {
 				t.Parallel()
@@ -119,7 +142,7 @@ func TestAllServersAPIPathsReachable(t *testing.T) {
 func TestExtractEmbeddings(t *testing.T) {
 	raw := `{"data":[{"embedding":[1,2,3]}]}`
 	r := gjson.Parse(raw)
-	got, err := ExtractEmbeddings(&r)
+	got, err := vllmExtractEmbeddings(&r)
 	if err != nil {
 		t.Fatalf("ExtractEmbeddings: %v", err)
 	}

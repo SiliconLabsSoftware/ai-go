@@ -31,6 +31,10 @@ func (f *fakeLlm) ApiKey() (string, error)                      { return "", nil
 func (f *fakeLlm) RawApi(method string, uri string, inputJson []byte) (*gjson.Result, error) {
 	return nil, nil
 }
+func (f *fakeLlm) PrintServerModelList() error    { return nil }
+func (f *fakeLlm) PrintServerModelInfo() error    { return nil }
+func (f *fakeLlm) PrintServerModelGroups() error  { return nil }
+func (f *fakeLlm) PrintServerKeyInfo() error      { return nil }
 
 func captureStdout(t *testing.T, fn func()) string {
 	t.Helper()

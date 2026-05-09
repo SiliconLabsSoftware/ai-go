@@ -1,0 +1,29 @@
+[
+  {
+    "name": "litellm",
+    "alias": ["l"],
+    "server_url": "https://litellm.silabs.net",
+    "server_type": "vllm",
+    "default_language_model": "local-default",
+    "default_embedding_model": "databricks-gte-large-en",
+    "api_key_variable": "LITELLM_SILABS_NET"
+  },
+  {
+    "name": "litellm-aus",
+    "alias": ["a"],
+    "server_url": "https://litellm-aus.silabs.net",
+    "server_type": "vllm",
+    "default_language_model": "local-default",
+    "default_embedding_model": "databricks-gte-large-en",
+    "api_key_variable": "LITELLM_AUS_SILABS_NET"
+  },
+  {
+    "name": "prod",
+    "alias": ["p", "production"],
+    "server_url": "https://genai-search-prod-litellm.silabs.net",
+    "server_type": "vllm",
+    "default_language_model": "gemma3:27b",
+    "default_embedding_model": "databricks-gte-large-en",
+    "api_key_variable": "LITELLM_API_KEY_PROD"
+  }
+]

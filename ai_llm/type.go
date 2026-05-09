@@ -1,6 +1,7 @@
 package ai_llm
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"time"
@@ -8,15 +9,45 @@ import (
 	"github.com/tidwall/gjson"
 )
 
+// LlmHostType identifies the backend protocol / runtime for an LLM server.
+type LlmHostType string
+
+const (
+	LlmHostTypeVllm   LlmHostType = "vllm"
+	LlmHostTypeOllama LlmHostType = "ollama"
+)
+
+func (h *LlmHostType) UnmarshalJSON(data []byte) error {
+	if string(data) == "null" {
+		*h = ""
+		return nil
+	}
+	var s string
+	if err := json.Unmarshal(data, &s); err != nil {
+		return err
+	}
+	switch LlmHostType(s) {
+	case LlmHostTypeVllm, LlmHostTypeOllama:
+		*h = LlmHostType(s)
+		return nil
+	default:
+		return fmt.Errorf("invalid server_type %q", s)
+	}
+}
+
+func (h LlmHostType) MarshalJSON() ([]byte, error) {
+	return json.Marshal(string(h))
+}
+
 // Individual server
 type LlmServer struct {
-	Name                  string
-	Alias                 []string
-	ServerUrl             string
-	ServerType            string
-	DefaultLanguageModel  string
-	DefaultEmbeddingModel string
-	ApiKeyVariable        string // Environment variable that holds the key
+	Name                  string      `json:"name"`
+	Alias                 []string    `json:"alias,omitempty"`
+	ServerUrl             string      `json:"server_url"`
+	ServerType            LlmHostType `json:"server_type"`
+	DefaultLanguageModel  string      `json:"default_language_model"`
+	DefaultEmbeddingModel string      `json:"default_embedding_model"`
+	ApiKeyVariable        string      `json:"api_key_variable"` // Environment variable that holds the key
 }
 
 // Toplevel context for a specific LLM. This interface represents the abstraction of a specific LLM server type and instance.
@@ -28,6 +59,10 @@ type LlmContext interface {
 	Embeddings(content string) ([]float64, error)                              // Performs an embeddings query.
 	ApiKey() (string, error)                                                   // Returns the specific API key.
 	RawApi(method string, uri string, inputJson []byte) (*gjson.Result, error) // Run a raw API call and print result.
+	PrintServerModelList() error
+	PrintServerModelInfo() error
+	PrintServerModelGroups() error
+	PrintServerKeyInfo() error
 }
 
 type GaspAllEmbs struct {
