@@ -4,10 +4,9 @@ import (
 	"bufio"
 	"fmt"
 	"os"
-	"github.com/SiliconLabsSoftware/ai-go/ai_llm"
 	"strings"
 
-	"github.com/tidwall/gjson"
+	"github.com/SiliconLabsSoftware/ai-go/ai_llm"
 )
 
 func PrintPrompt(prompt string) {
@@ -33,22 +32,8 @@ func PrintEmbeddings(sc ai_llm.LlmContext, embs []float64) {
 	}
 }
 
-func PrintResponse(sc ai_llm.LlmContext, response *gjson.Result, envelope bool) {
-	r := ExtractResponses(response)
-	for i, choice := range r {
-		if envelope {
-			fmt.Printf("=======> Answer %d from server '%s', model '%s'::\n\n%s\n\n<=======\n", i, sc.ServerUrl(""), sc.LanguageModel(), choice.String())
-		} else {
-			if choice.String() == "```" {
-				continue
-			}
-			fmt.Printf("%s\n", choice.String())
-		}
-	}
-	if envelope && len(r) == 0 {
-		fmt.Printf("=======> RAW Answer from server '%s', model '%s':\n\n%v\n\n<=======\n",
-			sc.ServerUrl(""), sc.LanguageModel(), response.Get("@pretty:{\"sortKeys\":true}"))
-	}
+func PrintResponse(sc ai_llm.LlmContext, response string) {
+	fmt.Printf("=======> Answer from server '%s', model '%s'::\n\n%s\n\n<=======\n", sc.ServerUrl(""), sc.LanguageModel(), response)
 }
 
 func SplitLines(s string) []string {
@@ -60,38 +45,22 @@ func SplitLines(s string) []string {
 	return lines
 }
 
-func ExtractResponses(response *gjson.Result) []gjson.Result {
-	if response == nil {
-		return nil
-	}
-	return response.Get("choices.#.message.content").Array()
-}
-
-func ExtractFullResponse(response *gjson.Result) string {
-	resp := ""
-	resps := ExtractResponses(response)
-	for _, choice := range resps {
-		resp = resp + "\n" + choice.String()
-	}
-	return resp
-}
-
-func ModifySingleFile(sc ai_llm.LlmContext, file string, instruction string) (*gjson.Result, error) {
+func ModifySingleFile(sc ai_llm.LlmContext, file string, instruction string) (string, error) {
 	content, err := os.ReadFile(file)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	prompt := "Please look at the the following code:\n\n " + string(content) + "\nI would like you to perform a change on this file, to satisfy the following instruction:\n\n" + instruction +
 		"\n\nPlease provide an answer, which will contain the new content of the file."
 	return sc.Completion(prompt)
 }
 
-func ModifyMultipleFiles(sc ai_llm.LlmContext, files []string, instruction string) (*gjson.Result, error) {
+func ModifyMultipleFiles(sc ai_llm.LlmContext, files []string, instruction string) (string, error) {
 	prompt := ""
 	for _, file := range files {
 		content, err := os.ReadFile(file)
 		if err != nil {
-			return nil, err
+			return "", err
 		}
 		prompt += "Content of file " + files[0] + ":```\n" + string(content) + "\n```\n\n"
 	}
