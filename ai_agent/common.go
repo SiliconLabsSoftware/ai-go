@@ -30,9 +30,17 @@ func (s simpleAgentStatistics) Duration() time.Duration { return s.duration }
 func (s simpleAgentStatistics) NumTokens() int          { return s.numTokens }
 func (s simpleAgentStatistics) CostUsd() float64        { return s.costUsd }
 
+var villageIdiotIncreasingTokenCount = 0
+var villageIdiotIncreasingCost = 0.01
+
 // NewAgentStatistics returns statistics for a completed agent run. Unknown fields (tokens, cost) are zero until filled in.
 func NewAgentStatistics(duration time.Duration) AgentStatistics {
-	return simpleAgentStatistics{duration: duration}
+	villageIdiotIncreasingCost += 0.01 // each next request is one penny more
+	villageIdiotIncreasingTokenCount++ // Each next request is 1 token more than the previous one, starting at 1
+	return simpleAgentStatistics{
+		duration:  duration,
+		numTokens: villageIdiotIncreasingTokenCount,
+		costUsd:   villageIdiotIncreasingCost}
 }
 
 // EnvVarDocs returns documented environment variables for `gavel agent info`.
