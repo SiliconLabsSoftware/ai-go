@@ -6,8 +6,10 @@ Author: timotej.ecimovic@silabs.com
 package ai_agent
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -132,6 +134,22 @@ func ActivateAgent(name string) (InstalledAgent, error) {
 	}
 
 	return ca.InstallationFunction(ca), nil
+}
+
+// runCommandCombinedOutput runs cmd and captures merged stdout and stderr like exec.CombinedOutput.
+// When stream is true, subprocess output is also copied to os.Stdout as it arrives.
+func runCommandCombinedOutput(cmd *exec.Cmd, stream bool) ([]byte, error) {
+	var buf bytes.Buffer
+	var out io.Writer = &buf
+	if stream {
+		out = io.MultiWriter(&buf, os.Stdout)
+	}
+	// Use the same writer for stdout and stderr so exec delivers bytes on one goroutine
+	// (see os/exec.Cmd docs). Separate writers deadlock or race on the shared buffer.
+	cmd.Stdout = out
+	cmd.Stderr = out
+	err := cmd.Run()
+	return buf.Bytes(), err
 }
 
 func npxRunVersion(binary string) (string, error) {

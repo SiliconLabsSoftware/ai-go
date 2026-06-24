@@ -37,7 +37,7 @@ func claudeBinaryPath() string {
 }
 
 func (c *ClaudeAgent) runAgentWithArguments(f *w_go.FeedbackStyle, workingDir string, args ...string) (out []byte, elapsed time.Duration, err error) {
-	if f != nil {
+	if f != nil && !f.Quiet {
 		fmt.Printf("%s Running Claude CLI agent: %s %s\n", f.Emoji(w_go.EmojiBee), claudeBinaryPath(), strings.Join(args, " "))
 	}
 	cmd := exec.Command(claudeBinaryPath(), args...)
@@ -58,7 +58,7 @@ func (c *ClaudeAgent) runAgentWithArguments(f *w_go.FeedbackStyle, workingDir st
 	cmd.Env = env
 
 	start := time.Now()
-	out, err = cmd.CombinedOutput()
+	out, err = runCommandCombinedOutput(cmd, ShouldStreamAgentOutput(f))
 	elapsed = time.Since(start)
 	return out, elapsed, err
 }

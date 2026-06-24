@@ -21,6 +21,11 @@ type PromptOptions struct {
 	Style           *w_go.FeedbackStyle
 }
 
+// ShouldStreamAgentOutput reports whether agent CLI subprocess output is copied live to the terminal.
+func ShouldStreamAgentOutput(style *w_go.FeedbackStyle) bool {
+	return style != nil && !style.Quiet
+}
+
 // NewPromptOptions builds PromptOptions with explicit fields (use PromptOpts / PromptOptsInDir / etc. for common cases).
 func NewPromptOptions(directory string, continueSession bool, sessionID string, style *w_go.FeedbackStyle) PromptOptions {
 	return PromptOptions{
