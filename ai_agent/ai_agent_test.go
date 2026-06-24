@@ -7,6 +7,7 @@ package ai_agent
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -1563,7 +1564,7 @@ func TestGetAgentCLIInfoCursorCopilotAuthEnv(t *testing.T) {
 
 func TestRunCommandCombinedOutputCapturesWithoutStream(t *testing.T) {
 	cmd := exec.Command("sh", "-c", "printf 'hello' 1>&2; printf 'world'")
-	out, err := runCommandCombinedOutput(cmd, false)
+	out, err := runCommandCombinedOutput(cmd, false, 0)
 	if err != nil {
 		t.Fatalf("runCommandCombinedOutput() error: %v", err)
 	}
@@ -1580,7 +1581,7 @@ func TestRunCommandCombinedOutputMixedStreamsNoDeadlock(t *testing.T) {
 	var out []byte
 	go func() {
 		var err error
-		out, err = runCommandCombinedOutput(cmd, true)
+		out, err = runCommandCombinedOutput(cmd, true, 0)
 		done <- err
 	}()
 	select {
@@ -1593,6 +1594,21 @@ func TestRunCommandCombinedOutputMixedStreamsNoDeadlock(t *testing.T) {
 		}
 	case <-time.After(10 * time.Second):
 		t.Fatal("runCommandCombinedOutput() deadlocked on mixed stdout/stderr")
+	}
+}
+
+func TestRunCommandCombinedOutputTimeout(t *testing.T) {
+	cmd := exec.Command("sleep", "10")
+	start := time.Now()
+	_, err := runCommandCombinedOutput(cmd, false, 100*time.Millisecond)
+	if err == nil {
+		t.Fatal("runCommandCombinedOutput() expected timeout error")
+	}
+	if !errors.Is(err, ErrAgentTimeout) {
+		t.Fatalf("runCommandCombinedOutput() error = %v, want ErrAgentTimeout", err)
+	}
+	if elapsed := time.Since(start); elapsed > 2*time.Second {
+		t.Fatalf("timeout took too long: %s", elapsed)
 	}
 }
 

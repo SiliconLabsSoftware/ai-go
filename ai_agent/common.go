@@ -7,6 +7,7 @@ package ai_agent
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -20,6 +21,9 @@ import (
 
 // ErrNotImplemented is returned by ListModels, GetDefaultModel, and SetDefaultModel until an agent implements them.
 var ErrNotImplemented = errors.New("not implemented")
+
+// ErrAgentTimeout is returned when a prompt subprocess exceeds PromptOptions.Timeout.
+var ErrAgentTimeout = errors.New("agent prompt timed out")
 
 // Default simple implementation
 type simpleAgentStatistics struct {
@@ -138,7 +142,19 @@ func ActivateAgent(name string) (InstalledAgent, error) {
 
 // runCommandCombinedOutput runs cmd and captures merged stdout and stderr like exec.CombinedOutput.
 // When stream is true, subprocess output is also copied to os.Stdout as it arrives.
-func runCommandCombinedOutput(cmd *exec.Cmd, stream bool) ([]byte, error) {
+// When timeout is positive, the subprocess is killed after that duration.
+func runCommandCombinedOutput(cmd *exec.Cmd, stream bool, timeout time.Duration) ([]byte, error) {
+	var runCtx context.Context
+	if timeout > 0 {
+		ctx, cancel := context.WithTimeout(context.Background(), timeout)
+		defer cancel()
+		runCtx = ctx
+		wrapped := exec.CommandContext(ctx, cmd.Args[0], cmd.Args[1:]...)
+		wrapped.Dir = cmd.Dir
+		wrapped.Env = cmd.Env
+		cmd = wrapped
+	}
+
 	var buf bytes.Buffer
 	var out io.Writer = &buf
 	if stream {
@@ -149,6 +165,9 @@ func runCommandCombinedOutput(cmd *exec.Cmd, stream bool) ([]byte, error) {
 	cmd.Stdout = out
 	cmd.Stderr = out
 	err := cmd.Run()
+	if err != nil && runCtx != nil && errors.Is(runCtx.Err(), context.DeadlineExceeded) {
+		return buf.Bytes(), fmt.Errorf("%w after %s", ErrAgentTimeout, timeout)
+	}
 	return buf.Bytes(), err
 }
 
