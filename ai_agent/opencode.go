@@ -59,7 +59,7 @@ func (c *OpenCodeAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse
 		fmt.Printf("Running OpenCode agent: %s %s\n", opencodeBinary, strings.Join(args, " "))
 	}
 	start := time.Now()
-	out, err := cmd.CombinedOutput()
+	out, err := runCommandCombinedOutput(cmd, ShouldStreamAgentOutput(opts.Style), opts.Timeout)
 	dur := time.Since(start)
 	resp := opencodeAgentResponse{response: string(out), stats: NewAgentStatistics(dur)}
 	return resp, err

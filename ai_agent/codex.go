@@ -55,7 +55,7 @@ func (c *CodexAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, e
 		cmd.Dir = opts.Directory
 	}
 	start := time.Now()
-	out, err := cmd.CombinedOutput()
+	out, err := runCommandCombinedOutput(cmd, ShouldStreamAgentOutput(opts.Style), opts.Timeout)
 	dur := time.Since(start)
 	resp := codexAgentResponse{response: string(out), stats: NewAgentStatistics(dur)}
 	return resp, err

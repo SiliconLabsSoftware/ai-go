@@ -19,6 +19,13 @@ type PromptOptions struct {
 	ContinueSession bool
 	SessionID       string
 	Style           *w_go.FeedbackStyle
+	// Timeout limits a single prompt subprocess. Zero means no limit.
+	Timeout time.Duration
+}
+
+// ShouldStreamAgentOutput reports whether agent CLI subprocess output is copied live to the terminal.
+func ShouldStreamAgentOutput(style *w_go.FeedbackStyle) bool {
+	return style != nil && !style.Quiet
 }
 
 // NewPromptOptions builds PromptOptions with explicit fields (use PromptOpts / PromptOptsInDir / etc. for common cases).

@@ -49,8 +49,8 @@ func cursorBinaryPath() string {
 
 // runAgentWithArguments runs the Cursor agent binary in workingDir (empty string leaves cmd.Dir unset)
 // with the given argv and returns combined stdout and stderr. elapsed is the wall time from subprocess start until exit.
-func (c *CursorAgent) runAgentWithArguments(f *w_go.FeedbackStyle, workingDir string, args ...string) (out []byte, elapsed time.Duration, err error) {
-	if f != nil {
+func (c *CursorAgent) runAgentWithArguments(f *w_go.FeedbackStyle, workingDir string, timeout time.Duration, args ...string) (out []byte, elapsed time.Duration, err error) {
+	if f != nil && !f.Quiet {
 		fmt.Printf("%s Running Cursor CLI agent: %s %s\n", f.Emoji(w_go.EmojiBee), cursorBinaryPath(), strings.Join(args, " "))
 	}
 	cmd := exec.Command(cursorBinaryPath(), args...)
@@ -58,7 +58,7 @@ func (c *CursorAgent) runAgentWithArguments(f *w_go.FeedbackStyle, workingDir st
 		cmd.Dir = workingDir
 	}
 	start := time.Now()
-	out, err = cmd.CombinedOutput()
+	out, err = runCommandCombinedOutput(cmd, ShouldStreamAgentOutput(f), timeout)
 	elapsed = time.Since(start)
 	return out, elapsed, err
 }
@@ -73,7 +73,7 @@ func (c *CursorAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, 
 		args = append(args, "--continue")
 	}
 	args = append(args, "-p", prompt)
-	out, dur, err := c.runAgentWithArguments(opts.Style, opts.Directory, args...)
+	out, dur, err := c.runAgentWithArguments(opts.Style, opts.Directory, opts.Timeout, args...)
 	resp := cursorAgentResponse{response: string(out), stats: NewAgentStatistics(dur)}
 	return resp, err
 }
@@ -91,7 +91,7 @@ func (c *CursorAgent) Setup(f *w_go.FeedbackStyle) error {
 }
 
 func (c *CursorAgent) Version() (string, error) {
-	out, _, err := c.runAgentWithArguments(nil, "", "-v")
+	out, _, err := c.runAgentWithArguments(nil, "", 0, "-v")
 	if err != nil {
 		return "", err
 	}

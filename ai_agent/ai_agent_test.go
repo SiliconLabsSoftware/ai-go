@@ -7,12 +7,15 @@ package ai_agent
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"sort"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/SiliconLabsSoftware/util-go/w_go"
 	"github.com/pelletier/go-toml/v2"
@@ -1557,4 +1560,66 @@ func TestGetAgentCLIInfoCursorCopilotAuthEnv(t *testing.T) {
 			t.Error("COPILOT_MODEL should not be Required")
 		}
 	})
+}
+
+func TestRunCommandCombinedOutputCapturesWithoutStream(t *testing.T) {
+	cmd := exec.Command("sh", "-c", "printf 'hello' 1>&2; printf 'world'")
+	out, err := runCommandCombinedOutput(cmd, false, 0)
+	if err != nil {
+		t.Fatalf("runCommandCombinedOutput() error: %v", err)
+	}
+	if got := string(out); got != "helloworld" {
+		t.Fatalf("runCommandCombinedOutput() = %q, want %q", got, "helloworld")
+	}
+}
+
+func TestRunCommandCombinedOutputMixedStreamsNoDeadlock(t *testing.T) {
+	t.Parallel()
+	script := `i=0; while [ $i -lt 500 ]; do printf 'out-%s\n' $i; printf 'err-%s\n' $i 1>&2; i=$((i+1)); done`
+	cmd := exec.Command("sh", "-c", script)
+	done := make(chan error, 1)
+	var out []byte
+	go func() {
+		var err error
+		out, err = runCommandCombinedOutput(cmd, true, 0)
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("runCommandCombinedOutput() error: %v", err)
+		}
+		if len(out) < 5000 {
+			t.Fatalf("runCommandCombinedOutput() captured %d bytes, want substantial mixed output", len(out))
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("runCommandCombinedOutput() deadlocked on mixed stdout/stderr")
+	}
+}
+
+func TestRunCommandCombinedOutputTimeout(t *testing.T) {
+	cmd := exec.Command("sleep", "10")
+	start := time.Now()
+	_, err := runCommandCombinedOutput(cmd, false, 100*time.Millisecond)
+	if err == nil {
+		t.Fatal("runCommandCombinedOutput() expected timeout error")
+	}
+	if !errors.Is(err, ErrAgentTimeout) {
+		t.Fatalf("runCommandCombinedOutput() error = %v, want ErrAgentTimeout", err)
+	}
+	if elapsed := time.Since(start); elapsed > 2*time.Second {
+		t.Fatalf("timeout took too long: %s", elapsed)
+	}
+}
+
+func TestShouldStreamAgentOutput(t *testing.T) {
+	if ShouldStreamAgentOutput(nil) {
+		t.Fatal("nil style should not stream")
+	}
+	if ShouldStreamAgentOutput(&w_go.FeedbackStyle{Quiet: true}) {
+		t.Fatal("quiet style should not stream")
+	}
+	if !ShouldStreamAgentOutput(&w_go.FeedbackStyle{Quiet: false}) {
+		t.Fatal("non-quiet style should stream")
+	}
 }
