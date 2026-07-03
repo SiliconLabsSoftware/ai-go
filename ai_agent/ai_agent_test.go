@@ -720,6 +720,114 @@ func TestCopilotAgentName(t *testing.T) {
 	}
 }
 
+func TestCopilotSharePathForCallAddsTimestampAndLogExtension(t *testing.T) {
+	base := filepath.FromSlash("./agent-logs/darwin/basic-suite")
+	got := copilotSharePathForCall(base, time.Date(2026, time.July, 3, 16, 23, 45, 123456000, time.UTC))
+	want := filepath.FromSlash("./agent-logs/darwin/basic-suite-20260703-162345-123456000.log")
+	if got != want {
+		t.Fatalf("share path %q missing expected value %q", got, want)
+	}
+	if !strings.HasSuffix(got, ".log") {
+		t.Fatalf("share path %q missing .log suffix", got)
+	}
+}
+
+func TestCopilotSharePathForCallPreservesExtension(t *testing.T) {
+	base := filepath.FromSlash("./agent-logs/darwin/basic-suite.txt")
+	got := copilotSharePathForCall(base, time.Date(2026, time.July, 3, 16, 23, 45, 0, time.UTC))
+	want := filepath.FromSlash("./agent-logs/darwin/basic-suite-20260703-162345-000000000.txt")
+	if got != want {
+		t.Fatalf("share path %q missing expected value %q", got, want)
+	}
+	if !strings.HasSuffix(got, ".txt") {
+		t.Fatalf("share path %q should preserve .txt suffix", got)
+	}
+}
+
+func TestResolveAgentPathUsesWorkingDirectoryForRelativePaths(t *testing.T) {
+	got := resolveAgentPath(filepath.FromSlash("./agent-logs/darwin/basic-suite.log"), "/tmp/project")
+	want := filepath.Join("/tmp/project", filepath.FromSlash("./agent-logs/darwin/basic-suite.log"))
+	if got != want {
+		t.Fatalf("resolveAgentPath() = %q, want %q", got, want)
+	}
+}
+
+func TestResolveAgentPathLeavesAbsolutePathsUnchanged(t *testing.T) {
+	abs := filepath.Join("/tmp/project", "agent-logs", "darwin", "basic-suite.log")
+	if got := resolveAgentPath(abs, "/other"); got != abs {
+		t.Fatalf("resolveAgentPath() = %q, want %q", got, abs)
+	}
+}
+
+func TestPrepareCopilotSharePathCreatesDirectoryInWorkingDirectory(t *testing.T) {
+	workingDir := t.TempDir()
+	got, err := prepareCopilotSharePath(filepath.FromSlash("./agent-logs/darwin/basic-suite"), workingDir, time.Date(2026, time.July, 3, 16, 23, 45, 0, time.UTC))
+	if err != nil {
+		t.Fatalf("prepareCopilotSharePath() error: %v", err)
+	}
+	if !filepath.IsAbs(got) {
+		t.Fatalf("prepareCopilotSharePath() should return absolute path when workingDir is set, got %q", got)
+	}
+	if _, err := os.Stat(filepath.Dir(got)); err != nil {
+		t.Fatalf("expected directory %q to exist: %v", filepath.Dir(got), err)
+	}
+	if !strings.HasPrefix(got, filepath.Join(workingDir, "agent-logs", "darwin", "basic-suite-20260703-162345-000000000-")) {
+		t.Fatalf("unexpected share path %q", got)
+	}
+	if !strings.HasSuffix(got, ".log") {
+		t.Fatalf("expected .log suffix in %q", got)
+	}
+	if _, err := os.Stat(got); err != nil {
+		t.Fatalf("expected reserved share file %q to exist: %v", got, err)
+	}
+}
+
+func TestPrepareCopilotSharePathCreatesUniqueFilesForSameBase(t *testing.T) {
+	workingDir := t.TempDir()
+	now := time.Date(2026, time.July, 3, 16, 23, 45, 0, time.UTC)
+	path1, err := prepareCopilotSharePath(filepath.FromSlash("./agent-logs/darwin/basic-suite"), workingDir, now)
+	if err != nil {
+		t.Fatalf("first prepareCopilotSharePath() error: %v", err)
+	}
+	path2, err := prepareCopilotSharePath(filepath.FromSlash("./agent-logs/darwin/basic-suite"), workingDir, now)
+	if err != nil {
+		t.Fatalf("second prepareCopilotSharePath() error: %v", err)
+	}
+	if path1 == path2 {
+		t.Fatalf("expected distinct share paths, got %q", path1)
+	}
+}
+
+func TestCopilotPromptArgsIncludesPreparedSharePath(t *testing.T) {
+	c := newCopilotAgent()
+	opts := PromptOptsInDir("/tmp/project", feedbackStyle())
+	opts.SharePath = filepath.FromSlash("./agent-logs/darwin/basic-suite-20260703-162345-123456000.log")
+
+	args := c.promptArgs("inspect repo", opts)
+	joined := strings.Join(args, "\n")
+	if !strings.Contains(joined, "--share\n"+opts.SharePath) {
+		t.Fatalf("prompt args missing share path: %v", args)
+	}
+	if !strings.Contains(joined, "-p\ninspect repo") {
+		t.Fatalf("prompt args missing prompt payload: %v", args)
+	}
+}
+
+func TestCopilotPromptArgsPrefersResumeOverContinue(t *testing.T) {
+	c := newCopilotAgent()
+	opts := PromptOptsContinue("/tmp/project", feedbackStyle())
+	opts.SessionID = "session-123"
+
+	args := c.promptArgs("inspect repo", opts)
+	joined := strings.Join(args, "\n")
+	if !strings.Contains(joined, "--resume=session-123") {
+		t.Fatalf("prompt args missing resume: %v", args)
+	}
+	if strings.Contains(joined, "--continue") {
+		t.Fatalf("prompt args should not include --continue when session id is set: %v", args)
+	}
+}
+
 func TestCopilotListMcpServersEmpty(t *testing.T) {
 	tmpDir := t.TempDir()
 	t.Setenv("HOME", tmpDir)

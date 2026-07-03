@@ -12,12 +12,14 @@ import (
 )
 
 // PromptOptions configures InstalledAgent.Prompt: working directory, whether to continue
-// a prior backend session when supported, an optional explicit session/chat id, and feedback style (may be nil).
+// a prior backend session when supported, an optional explicit session/chat id, an optional
+// share/export path for agents that support transcript export, and feedback style (may be nil).
 // When SessionID is non-empty, backends that support it resume or attach to that session (and take precedence over ContinueSession alone).
 type PromptOptions struct {
 	Directory       string
 	ContinueSession bool
 	SessionID       string
+	SharePath       string
 	Style           *w_go.FeedbackStyle
 	// Timeout limits a single prompt subprocess. Zero means no limit.
 	Timeout time.Duration
