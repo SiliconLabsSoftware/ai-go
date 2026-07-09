@@ -73,7 +73,49 @@ func (c *CopilotAgent) ConfiguredAgent() AvailableAgent {
 	return c.agent
 }
 
-func (c *CopilotAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, error) {
+func copilotSharePathForCall(basePath string, now time.Time) string {
+	basePath = strings.TrimSpace(basePath)
+	if basePath == "" {
+		return ""
+	}
+	ext := filepath.Ext(basePath)
+	stem := strings.TrimSuffix(basePath, ext)
+	if ext == "" {
+		ext = ".log"
+	}
+	timestamp := fmt.Sprintf("%s-%09d", now.UTC().Format("20060102-150405"), now.UTC().Nanosecond())
+	return fmt.Sprintf("%s-%s%s", stem, timestamp, ext)
+}
+
+func resolveAgentPath(basePath, workingDir string) string {
+	if basePath == "" || filepath.IsAbs(basePath) || workingDir == "" {
+		return basePath
+	}
+	return filepath.Join(workingDir, filepath.FromSlash(basePath))
+}
+
+func prepareCopilotSharePath(basePath, workingDir string, now time.Time) (string, error) {
+	sharePath := copilotSharePathForCall(basePath, now)
+	if sharePath == "" {
+		return "", nil
+	}
+	sharePath = resolveAgentPath(sharePath, workingDir)
+	if err := os.MkdirAll(filepath.Dir(sharePath), 0755); err != nil {
+		return "", fmt.Errorf("failed to create Copilot share directory: %w", err)
+	}
+	ext := filepath.Ext(sharePath)
+	stem := strings.TrimSuffix(filepath.Base(sharePath), ext)
+	file, err := os.CreateTemp(filepath.Dir(sharePath), stem+"-*"+ext)
+	if err != nil {
+		return "", fmt.Errorf("failed to reserve Copilot share path: %w", err)
+	}
+	if err := file.Close(); err != nil {
+		return "", fmt.Errorf("failed to close reserved Copilot share file: %w", err)
+	}
+	return file.Name(), nil
+}
+
+func (c *CopilotAgent) promptArgs(prompt string, opts PromptOptions) []string {
 	args := []string{"--yolo"}
 	args = append(args, copilotModelCLIArgs()...)
 	if opts.SessionID != "" {
@@ -81,7 +123,22 @@ func (c *CopilotAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse,
 	} else if opts.ContinueSession {
 		args = append(args, "--continue")
 	}
+	if opts.SharePath != "" {
+		args = append(args, "--share", opts.SharePath)
+	}
 	args = append(args, "-p", prompt)
+	return args
+}
+
+func (c *CopilotAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, error) {
+	if opts.SharePath != "" {
+		sharePath, err := prepareCopilotSharePath(opts.SharePath, opts.Directory, time.Now())
+		if err != nil {
+			return copilotAgentResponse{}, err
+		}
+		opts.SharePath = sharePath
+	}
+	args := c.promptArgs(prompt, opts)
 	out, dur, err := c.runAgentWithArguments(opts.Style, opts.Directory, opts.Timeout, args...)
 	resp := copilotAgentResponse{response: string(out), stats: NewAgentStatistics(dur)}
 	return resp, err
