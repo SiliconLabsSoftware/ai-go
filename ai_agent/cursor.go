@@ -6,6 +6,7 @@ Author: timotej.ecimovic@silabs.com
 package ai_agent
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -65,6 +66,7 @@ func (c *CursorAgent) runAgentWithArguments(f *w_go.FeedbackStyle, workingDir st
 
 func (c *CursorAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, error) {
 	// We pass in --trust which automatically trusts this directory.
+	// --output-format json yields a result envelope that includes usage/token counts.
 	args := []string{"--trust", "--approve-mcps"}
 	args = append(args, cursorModelCLIArgs()...)
 	if opts.SessionID != "" {
@@ -72,10 +74,24 @@ func (c *CursorAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, 
 	} else if opts.ContinueSession {
 		args = append(args, "--continue")
 	}
-	args = append(args, "-p", prompt)
-	out, dur, err := c.runAgentWithArguments(opts.Style, opts.Directory, opts.Timeout, args...)
-	resp := cursorAgentResponse{response: string(out), stats: NewAgentStatistics(dur)}
-	return resp, err
+	args = append(args, "-p", "--output-format", "json", prompt)
+
+	// Do not stream the JSON envelope to the terminal; parse it for usage, then expose text via Response().
+	runStyle := opts.Style
+	if ShouldStreamAgentOutput(opts.Style) {
+		if opts.Style != nil && !opts.Style.Quiet {
+			fmt.Printf("%s Running Cursor CLI agent: %s %s\n", opts.Style.Emoji(w_go.EmojiBee), cursorBinaryPath(), strings.Join(args, " "))
+		}
+		runStyle = &w_go.FeedbackStyle{Quiet: true, NoEmoji: opts.Style != nil && opts.Style.NoEmoji}
+	}
+
+	out, dur, err := c.runAgentWithArguments(runStyle, opts.Directory, opts.Timeout, args...)
+	text, stats := parseCursorPrintOutput(out, dur)
+	// JSON mode cannot stream tokens live; if the caller expected streaming output, emit the final text now.
+	if err == nil && ShouldStreamAgentOutput(opts.Style) && text != "" {
+		fmt.Println(text)
+	}
+	return cursorAgentResponse{response: text, stats: stats}, err
 }
 
 func (c *CursorAgent) Name() string {
@@ -213,6 +229,45 @@ func cursorModelCLIArgs() []string {
 		return nil
 	}
 	return []string{"--model", m}
+}
+
+// cursorPrintUsage is the usage object returned by `agent -p --output-format json`.
+type cursorPrintUsage struct {
+	InputTokens      int `json:"inputTokens"`
+	OutputTokens     int `json:"outputTokens"`
+	CacheReadTokens  int `json:"cacheReadTokens"`
+	CacheWriteTokens int `json:"cacheWriteTokens"`
+}
+
+// cursorPrintResult is the terminal JSON envelope from `agent -p --output-format json`.
+type cursorPrintResult struct {
+	Type   string            `json:"type"`
+	Result string            `json:"result"`
+	Usage  *cursorPrintUsage `json:"usage"`
+}
+
+// parseCursorPrintOutput extracts the assistant text and token statistics from Cursor CLI JSON output.
+// If the payload is not valid JSON (for example plain-text fallback or an error dump), the raw output
+// is returned with placeholder statistics for the given duration.
+func parseCursorPrintOutput(out []byte, duration time.Duration) (string, AgentStatistics) {
+	trimmed := bytes.TrimSpace(out)
+	if len(trimmed) == 0 {
+		return "", NewAgentStatisticsWith(duration, 0, 0, 0, 0, 0)
+	}
+
+	var parsed cursorPrintResult
+	if err := json.Unmarshal(trimmed, &parsed); err != nil || parsed.Type != "result" {
+		return string(out), NewAgentStatistics(duration)
+	}
+
+	inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens := 0, 0, 0, 0
+	if parsed.Usage != nil {
+		inputTokens = parsed.Usage.InputTokens
+		outputTokens = parsed.Usage.OutputTokens
+		cacheReadTokens = parsed.Usage.CacheReadTokens
+		cacheWriteTokens = parsed.Usage.CacheWriteTokens
+	}
+	return parsed.Result, NewAgentStatisticsWith(duration, inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, 0)
 }
 
 func cursorAgentEnvVarDocs() []EnvVarDoc {

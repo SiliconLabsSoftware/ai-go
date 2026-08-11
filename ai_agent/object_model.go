@@ -108,7 +108,10 @@ type AgentResponse interface {
 // AgentStatistics contains information about the response, such as duration, number of tokens, and cost in USD.
 type AgentStatistics interface {
 	Duration() time.Duration
-	NumTokens() int
+	InputTokens() int
+	OutputTokens() int
+	CacheReadTokens() int
+	CacheWriteTokens() int
 	CostUsd() float64
 }
 
