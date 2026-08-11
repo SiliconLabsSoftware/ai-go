@@ -27,26 +27,48 @@ var ErrAgentTimeout = errors.New("agent prompt timed out")
 
 // Default simple implementation
 type simpleAgentStatistics struct {
-	duration  time.Duration
-	numTokens int
-	costUsd   float64
+	duration         time.Duration
+	inputTokens      int
+	outputTokens     int
+	cacheReadTokens  int
+	cacheWriteTokens int
+	costUsd          float64
 }
 
 func (s simpleAgentStatistics) Duration() time.Duration { return s.duration }
-func (s simpleAgentStatistics) NumTokens() int          { return s.numTokens }
+func (s simpleAgentStatistics) InputTokens() int        { return s.inputTokens }
+func (s simpleAgentStatistics) OutputTokens() int       { return s.outputTokens }
+func (s simpleAgentStatistics) CacheReadTokens() int    { return s.cacheReadTokens }
+func (s simpleAgentStatistics) CacheWriteTokens() int   { return s.cacheWriteTokens }
 func (s simpleAgentStatistics) CostUsd() float64        { return s.costUsd }
 
 var villageIdiotIncreasingTokenCount = 0
 var villageIdiotIncreasingCost = 0.01
 
-// NewAgentStatistics returns statistics for a completed agent run. Unknown fields (tokens, cost) are zero until filled in.
+// NewAgentStatistics returns statistics for a completed agent run. Unknown fields (tokens, cost) use placeholder values until filled in.
 func NewAgentStatistics(duration time.Duration) AgentStatistics {
 	villageIdiotIncreasingCost += 0.01 // each next request is one penny more
 	villageIdiotIncreasingTokenCount++ // Each next request is 1 token more than the previous one, starting at 1
 	return simpleAgentStatistics{
-		duration:  duration,
-		numTokens: villageIdiotIncreasingTokenCount,
-		costUsd:   villageIdiotIncreasingCost}
+		duration:         duration,
+		inputTokens:      villageIdiotIncreasingTokenCount,
+		outputTokens:     0,
+		cacheReadTokens:  0,
+		cacheWriteTokens: 0,
+		costUsd:          villageIdiotIncreasingCost,
+	}
+}
+
+// NewAgentStatisticsWith returns statistics with explicit token and cost values.
+func NewAgentStatisticsWith(duration time.Duration, inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens int, costUsd float64) AgentStatistics {
+	return simpleAgentStatistics{
+		duration:         duration,
+		inputTokens:      inputTokens,
+		outputTokens:     outputTokens,
+		cacheReadTokens:  cacheReadTokens,
+		cacheWriteTokens: cacheWriteTokens,
+		costUsd:          costUsd,
+	}
 }
 
 // EnvVarDocs returns documented environment variables for `gavel agent info`.

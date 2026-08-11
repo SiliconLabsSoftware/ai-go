@@ -540,6 +540,46 @@ func TestCursorAgentName(t *testing.T) {
 	}
 }
 
+func TestParseCursorPrintOutputWithUsage(t *testing.T) {
+	raw := []byte(`{"type":"result","subtype":"success","is_error":false,"duration_ms":100,"result":"hello","usage":{"inputTokens":10,"outputTokens":20,"cacheReadTokens":5,"cacheWriteTokens":7}}`)
+	text, stats := parseCursorPrintOutput(raw, 123*time.Millisecond)
+	if text != "hello" {
+		t.Fatalf("text = %q, want %q", text, "hello")
+	}
+	if stats.Duration() != 123*time.Millisecond {
+		t.Fatalf("duration = %v, want 123ms", stats.Duration())
+	}
+	if got, want := stats.InputTokens(), 10; got != want {
+		t.Fatalf("InputTokens() = %d, want %d", got, want)
+	}
+	if got, want := stats.OutputTokens(), 20; got != want {
+		t.Fatalf("OutputTokens() = %d, want %d", got, want)
+	}
+	if got, want := stats.CacheReadTokens(), 5; got != want {
+		t.Fatalf("CacheReadTokens() = %d, want %d", got, want)
+	}
+	if got, want := stats.CacheWriteTokens(), 7; got != want {
+		t.Fatalf("CacheWriteTokens() = %d, want %d", got, want)
+	}
+	if stats.CostUsd() != 0 {
+		t.Fatalf("CostUsd() = %v, want 0", stats.CostUsd())
+	}
+}
+
+func TestParseCursorPrintOutputFallback(t *testing.T) {
+	raw := []byte("plain text response")
+	text, stats := parseCursorPrintOutput(raw, time.Second)
+	if text != "plain text response" {
+		t.Fatalf("text = %q, want plain text", text)
+	}
+	if stats.Duration() != time.Second {
+		t.Fatalf("duration = %v, want 1s", stats.Duration())
+	}
+	if stats.InputTokens() <= 0 {
+		t.Fatalf("expected placeholder InputTokens > 0, got %d", stats.InputTokens())
+	}
+}
+
 func TestCursorListMcpServersEmpty(t *testing.T) {
 	tmpDir := t.TempDir()
 	t.Setenv("HOME", tmpDir)
