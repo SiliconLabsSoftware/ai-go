@@ -1,6 +1,6 @@
 module github.com/SiliconLabsSoftware/ai-go
 
-go 1.25.6
+go 1.27.0
 
 require (
 	github.com/SiliconLabsSoftware/util-go v0.1.2

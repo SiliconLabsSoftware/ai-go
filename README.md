@@ -13,7 +13,7 @@ Go module **`github.com/SiliconLabsSoftware/ai-go`** for calling Silicon Labs–
 
 ## Requirements
 
-- Go version as specified in [`go.mod`](go.mod) (currently **1.25.6**).
+- Go version as specified in [`go.mod`](go.mod) (currently **1.27.0**).
 - Runtime dependency: [`github.com/tidwall/gjson`](https://github.com/tidwall/gjson) for parsing API responses.
 
 ## Configuration and API keys
