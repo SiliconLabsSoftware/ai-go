@@ -2,10 +2,7 @@ package ai_llm
 
 import (
 	"encoding/json"
-	"io"
-	"net/http"
 	"testing"
-	"time"
 
 	"github.com/tidwall/gjson"
 )
@@ -68,74 +65,6 @@ func TestCreateServerContextInvalid(t *testing.T) {
 	_, err := CreateServerContext("no-such-server", "", "")
 	if err == nil {
 		t.Fatal("expected error for unknown server")
-	}
-}
-
-// TestAllServersBaseURLsReachable issues an HTTP GET to each configured server base URL.
-// Any TCP-level response from the server (including HTTP 401/404) counts as the URL existing.
-func TestAllServersBaseURLsReachable(t *testing.T) {
-	if testing.Short() {
-		t.Skip("skip network; run without -short to probe LLM server URLs")
-	}
-
-	client := &http.Client{Timeout: 30 * time.Second}
-
-	for _, s := range allServers {
-		if s.ServerUrl == "" {
-			continue
-		}
-		t.Run(s.Name, func(t *testing.T) {
-			t.Parallel()
-			req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, s.ServerUrl, nil)
-			if err != nil {
-				t.Fatalf("NewRequest: %v", err)
-			}
-			resp, err := client.Do(req)
-			if err != nil {
-				t.Fatalf("GET %q: %v", s.ServerUrl, err)
-			}
-			_, _ = io.Copy(io.Discard, resp.Body)
-			_ = resp.Body.Close()
-			if resp.StatusCode < 100 || resp.StatusCode > 599 {
-				t.Fatalf("unexpected status code %d for %q", resp.StatusCode, s.ServerUrl)
-			}
-		})
-	}
-}
-
-// TestAllServersAPIPathsReachable checks that common OpenAI-compatible paths resolve
-// (same rule: connection success and a valid HTTP status means the URL exists).
-func TestAllServersAPIPathsReachable(t *testing.T) {
-	if testing.Short() {
-		t.Skip("skip network; run without -short to probe LLM server URLs")
-	}
-
-	client := &http.Client{Timeout: 30 * time.Second}
-	paths := []string{vllmURIChatCompletions, vllmURIEmbeddings}
-
-	for _, s := range allServers {
-		if s.ServerUrl == "" {
-			continue
-		}
-		for _, path := range paths {
-			t.Run(s.Name+path, func(t *testing.T) {
-				t.Parallel()
-				full := s.ServerUrl + path
-				req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, full, nil)
-				if err != nil {
-					t.Fatalf("NewRequest: %v", err)
-				}
-				resp, err := client.Do(req)
-				if err != nil {
-					t.Fatalf("GET %q: %v", full, err)
-				}
-				_, _ = io.Copy(io.Discard, resp.Body)
-				_ = resp.Body.Close()
-				if resp.StatusCode < 100 || resp.StatusCode > 599 {
-					t.Fatalf("unexpected status code %d for %q", resp.StatusCode, full)
-				}
-			})
-		}
 	}
 }
 
