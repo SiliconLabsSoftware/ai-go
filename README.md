@@ -102,6 +102,10 @@ Releases are created by the [`release`](.github/workflows/release.yml) workflow 
 
 The current version recorded in `VERSION` is the source of truth for what tag you must push next.
 
-## License / copyright
+## Contributing
 
-See source file headers (e.g. `ai_llm/vllm.go`) for Silicon Labs copyright notices where applicable.
+See [CONTRIBUTING.md](.github/CONTRIBUTING.md). Community behaviour is governed by the [Code of Conduct](./CODE_OF_CONDUCT.md). Contributors must sign the [CLA](./CLA.md).
+
+## License
+
+Licensed under the [Apache License 2.0](./LICENSE.md). Source file headers may also carry Silicon Labs copyright notices.
