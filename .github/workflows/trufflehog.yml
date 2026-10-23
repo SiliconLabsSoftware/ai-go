@@ -1,0 +1,23 @@
+name: 🔒 Trufflehog Security Scan
+
+on:
+  pull_request:
+    branches:
+      - main
+      - master
+      - develop
+      - 'release/**'
+
+jobs:
+  trufflehog_scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: 🔎 Secret Scanning
+        uses: trufflesecurity/trufflehog@v3.99.4
+        with:
+          extra_args: --only-verified

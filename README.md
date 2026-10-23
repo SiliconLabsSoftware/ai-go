@@ -1,6 +1,7 @@
 # ai-go
 
 [![Go](https://github.com/SiliconLabsSoftware/ai-go/actions/workflows/go.yml/badge.svg)](https://github.com/SiliconLabsSoftware/ai-go/actions/workflows/go.yml)
+[![Security Scan](https://github.com/SiliconLabsSoftware/ai-go/actions/workflows/trufflehog.yml/badge.svg)](https://github.com/SiliconLabsSoftware/ai-go/actions/workflows/trufflehog.yml)
 
 Go module **`github.com/SiliconLabsSoftware/ai-go`** for calling Silicon Labs–hosted LLM gateways from internal tools and services. It wraps OpenAI-compatible HTTP APIs (chat completions and embeddings), centralizes known server endpoints and default models, and ships small helpers for parsing responses and building file-edit prompts.
 
@@ -102,6 +103,10 @@ Releases are created by the [`release`](.github/workflows/release.yml) workflow 
 
 The current version recorded in `VERSION` is the source of truth for what tag you must push next.
 
-## License / copyright
+## Contributing
 
-See source file headers (e.g. `ai_llm/vllm.go`) for Silicon Labs copyright notices where applicable.
+See [CONTRIBUTING.md](.github/CONTRIBUTING.md). Community behaviour is governed by the [Code of Conduct](./CODE_OF_CONDUCT.md). Contributors must sign the [CLA](./CLA.md).
+
+## License
+
+Licensed under the [Apache License 2.0](./LICENSE.md). Source file headers may also carry Silicon Labs copyright notices.
