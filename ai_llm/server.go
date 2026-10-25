@@ -1,7 +1,6 @@
 package ai_llm
 
 import (
-	_ "embed"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -9,34 +8,28 @@ import (
 	"strings"
 )
 
-//go:embed silabs-servers.json
-var embeddedServersJSON []byte
-
-// List of available servers, loaded at init from SILABS_SERVERS_JSON, ./silabs-servers.json,
-// or the embedded silabs-servers.json (in that order of precedence).
-// If OLLAMA_HOST is set in the environment, an extra entry named "ollama" (alias "o") is appended
-// with that URL, host type LlmHostTypeOllama, and empty model / API key fields.
-// The default server, if you don't specify any --server arguments
-// is the first one in the list.
+// allServers is the registry installed by InitServers.
+// It stays empty until that call. The default server is the first entry.
 var allServers []*LlmServer
 
-func init() {
-	if err := initServers(); err != nil {
-		panic("ai_llm: " + err.Error())
-	}
-}
-
-func initServers() error {
-	data, err := readServersJSONBytes()
+// InitServers installs the server registry from fallback, which is a JSON
+// array of LlmServer values. Precedence is SILABS_SERVERS_JSON, then a
+// silabs-servers.json file in the working directory, then fallback.
+// When OLLAMA_HOST is set, an extra entry named "ollama" (alias "o") is appended.
+// An empty registry is valid. Callers that never invoke InitServers see no servers.
+func InitServers(fallback []byte) error {
+	data, err := readServersJSONBytes(fallback)
 	if err != nil {
 		return err
 	}
-	servers, err := parseServersJSON(data)
-	if err != nil {
-		return err
+	var servers []*LlmServer
+	if len(data) > 0 {
+		servers, err = parseServersJSON(data)
+		if err != nil {
+			return err
+		}
 	}
 	if _, ok := os.LookupEnv("OLLAMA_HOST"); ok {
-		// Get the model from OLLAMA_MODEL environment variable.
 		model := os.Getenv("OLLAMA_MODEL")
 		servers = append(servers, &LlmServer{
 			Name:                  "ollama",
@@ -48,14 +41,11 @@ func initServers() error {
 			ApiKeyVariable:        "",
 		})
 	}
-	if len(servers) == 0 {
-		return fmt.Errorf("no servers defined in silabs-servers.json")
-	}
 	allServers = servers
 	return nil
 }
 
-func readServersJSONBytes() ([]byte, error) {
+func readServersJSONBytes(fallback []byte) ([]byte, error) {
 	if p := os.Getenv("SILABS_SERVERS_JSON"); p != "" {
 		b, err := os.ReadFile(p)
 		if err != nil {
@@ -68,7 +58,7 @@ func readServersJSONBytes() ([]byte, error) {
 	} else if !os.IsNotExist(err) {
 		return nil, fmt.Errorf("silabs-servers.json: %w", err)
 	}
-	return embeddedServersJSON, nil
+	return fallback, nil
 }
 
 func parseServersJSON(data []byte) ([]*LlmServer, error) {
@@ -79,8 +69,12 @@ func parseServersJSON(data []byte) ([]*LlmServer, error) {
 	return servers, nil
 }
 
-// Returns the default server (the first one in the allServers array)
+// DefaultServer returns the first registered server.
+// It returns nil when InitServers has not been called or registered nothing.
 func DefaultServer() *LlmServer {
+	if len(allServers) == 0 {
+		return nil
+	}
 	return allServers[0]
 }
 
