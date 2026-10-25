@@ -3,7 +3,7 @@
 [![Go](https://github.com/SiliconLabsSoftware/ai-go/actions/workflows/go.yml/badge.svg)](https://github.com/SiliconLabsSoftware/ai-go/actions/workflows/go.yml)
 [![Security Scan](https://github.com/SiliconLabsSoftware/ai-go/actions/workflows/trufflehog.yml/badge.svg)](https://github.com/SiliconLabsSoftware/ai-go/actions/workflows/trufflehog.yml)
 
-Go module **`github.com/SiliconLabsSoftware/ai-go`** for calling Silicon Labs–hosted LLM gateways from internal tools and services. It wraps OpenAI-compatible HTTP APIs (chat completions and embeddings), centralizes known server endpoints and default models, and ships small helpers for parsing responses and building file-edit prompts.
+Go module **`github.com/SiliconLabsSoftware/ai-go`** for calling OpenAI-compatible LLM gateways from tools and services. It wraps chat completions and embeddings, keeps a caller-supplied server registry, and ships small helpers for parsing responses and building file-edit prompts.
 
 ## Packages
 
@@ -19,15 +19,16 @@ Go module **`github.com/SiliconLabsSoftware/ai-go`** for calling Silicon Labs–
 
 ## Configuration and API keys
 
-Each built-in server expects its API key in a dedicated environment variable (see `LlmServer.ApiKeyVariable` in code). Typical names include `LITELLM_AUS_SILABS_NET`, `LITELLM_SILABS_NET`, and `LITELLM_API_KEY_PROD`, depending on which endpoint you select.
+The registry starts empty. Call `InitServers` with a JSON array of servers before `CreateServerContext` or `DefaultServer`. Each server names the environment variable that holds its API key (`LlmServer.ApiKeyVariable`).
 
-`CreateServerContext` resolves a server by **name** or **alias** and returns a context that reads the key from the matching variable. If you pass empty strings for models, the server’s defaults (language + embedding) are used.
+`CreateServerContext` resolves a server by **name** or **alias** and returns a context that reads the key from that variable. If you pass empty strings for models, the server’s defaults (language + embedding) are used.
 
 To list all registered servers, URLs, defaults, and expected env vars at runtime, call `ai_llm.PrintServers()`.
 
 ## Core API (`ai_llm`)
 
-- **`DefaultServer()`** — first entry in the built-in server list (also the default when tooling does not pass `--server`).
+- **`InitServers(fallback)`** — installs the registry. `SILABS_SERVERS_JSON` and a `silabs-servers.json` file in the working directory override `fallback`. An empty registry is valid.
+- **`DefaultServer()`** — first registered server, or nil when the registry is empty.
 - **`CreateServerContext(server, languageModel, embeddingModel)`** — returns an `LlmContext` for supported `ServerType` values (currently **`vllm`** / OpenAI-compatible).
 - **`LlmContext`**:
   - **`Completion(request)`** — single user message, non-streaming chat completion; returns `*gjson.Result`.
@@ -58,7 +59,11 @@ import (
 )
 
 func main() {
-    ctx, err := ai_llm.CreateServerContext("litellm-aus", "", "")
+    servers := []byte(`[{"name":"example","server_url":"http://127.0.0.1:9","server_type":"vllm","default_language_model":"local","default_embedding_model":"local","api_key_variable":"EXAMPLE_API_KEY"}]`)
+    if err := ai_llm.InitServers(servers); err != nil {
+        panic(err)
+    }
+    ctx, err := ai_llm.CreateServerContext("example", "", "")
     if err != nil {
         panic(err)
     }

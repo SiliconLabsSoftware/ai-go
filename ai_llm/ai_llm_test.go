@@ -2,10 +2,30 @@ package ai_llm
 
 import (
 	"encoding/json"
+	"os"
 	"testing"
 
 	"github.com/tidwall/gjson"
 )
+
+const testServersJSON = `[
+  {
+    "name": "example",
+    "alias": ["e"],
+    "server_url": "http://127.0.0.1:9",
+    "server_type": "vllm",
+    "default_language_model": "test-llm",
+    "default_embedding_model": "test-emb",
+    "api_key_variable": "TEST_API_KEY"
+  }
+]`
+
+func TestMain(m *testing.M) {
+	if err := InitServers([]byte(testServersJSON)); err != nil {
+		panic(err)
+	}
+	os.Exit(m.Run())
+}
 
 func TestLlmHostTypeJSON(t *testing.T) {
 	var h LlmHostType
@@ -25,9 +45,36 @@ func TestDefaultServer(t *testing.T) {
 	if s == nil {
 		t.Fatal("DefaultServer() returned nil")
 	}
-	if s.Name == "" || s.ServerUrl == "" {
-		t.Fatalf("DefaultServer() has empty fields: %+v", s)
+	if s.Name != "example" || s.ServerUrl == "" {
+		t.Fatalf("DefaultServer() = %+v", s)
 	}
+}
+
+func TestInitServersEmpty(t *testing.T) {
+	saved := allServers
+	serversFile, hadServersFile := os.LookupEnv("SILABS_SERVERS_JSON")
+	ollamaHost, hadOllamaHost := os.LookupEnv("OLLAMA_HOST")
+	os.Unsetenv("SILABS_SERVERS_JSON")
+	os.Unsetenv("OLLAMA_HOST")
+	t.Cleanup(func() {
+		allServers = saved
+		restoreEnv("SILABS_SERVERS_JSON", serversFile, hadServersFile)
+		restoreEnv("OLLAMA_HOST", ollamaHost, hadOllamaHost)
+	})
+	if err := InitServers(nil); err != nil {
+		t.Fatal(err)
+	}
+	if DefaultServer() != nil {
+		t.Fatal("expected no default server")
+	}
+}
+
+func restoreEnv(key, value string, present bool) {
+	if present {
+		os.Setenv(key, value)
+		return
+	}
+	os.Unsetenv(key)
 }
 
 func TestCreateServerContext(t *testing.T) {
