@@ -1,5 +1,4 @@
-name: ✍️ CLA Assistant
-
+name: 01-CLA-Assistant
 on:
   issue_comment:
     types: [created]
@@ -8,7 +7,7 @@ on:
 
 permissions:
   actions: write
-  contents: read
+  contents: read # this can be 'read' if the signatures are in remote repository
   pull-requests: write
   statuses: write
 
@@ -20,9 +19,9 @@ jobs:
        github.event.issue.pull_request &&
        (github.event.comment.body == 'recheck' ||
         contains(github.event.comment.body, 'I have read the CLA Document and I hereby sign the CLA')))
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - name: 🏷️ Create CLA Assistant Lite bot token
+      - name: Create CLA Assistant Lite bot token
         uses: actions/create-github-app-token@v3
         id: app-token
         with:
@@ -31,17 +30,18 @@ jobs:
           owner: SiliconLabsInternal
           repositories: contributor-license-agreements
 
-      - name: ✍️ CLA Assistant
+      - name: "CLA Assistant"
         uses: SiliconLabsSoftware/action-cla-assistant@silabs_flavour_v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PERSONAL_ACCESS_TOKEN: ${{ steps.app-token.outputs.token }}
         with:
-          path-to-signatures: cla_signatures_db.json
-          path-to-document: https://github.com/SiliconLabsSoftware/agreements-and-guidelines/blob/main/contributor_license_agreement.md
-          branch: cla-database
+          path-to-signatures: "cla_signatures_db.json"
+          path-to-document: "https://github.com/SiliconLabsSoftware/agreements-and-guidelines/blob/main/contributor_license_agreement.md"
+          branch: "cla-database"
           allowlist: silabs-*,bot*
-          remote-organization-name: SiliconLabsInternal
-          remote-repository-name: contributor-license-agreements
-          create-file-commit-message: Created the CLA database file. CLA Assistant Lite bot created this file.
-          signed-commit-message: $contributorName has signed the CLA in $owner/$repo#$pullRequestNo
+          # the following are the optional inputs - If the optional inputs are not given, then default values will be taken
+          remote-organization-name: "SiliconLabsInternal"
+          remote-repository-name: "contributor-license-agreements"
+          create-file-commit-message: "Created the CLA database file. CLA Assistant Lite bot created this file."
+          signed-commit-message: "$contributorName has signed the CLA in $owner/$repo#$pullRequestNo"
