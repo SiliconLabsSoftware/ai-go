@@ -17,6 +17,7 @@ Or ask an agent to run the `create-api-docs` skill.
 | [`ai_agent`](./ai_agent.md) | [API](./ai_agent.md) |
 | [`ai_elicit`](./ai_elicit.md) | [API](./ai_elicit.md) |
 | [`ai_llm`](./ai_llm.md) | [API](./ai_llm.md) |
+| [`ai_marketplace`](./ai_marketplace.md) | [API](./ai_marketplace.md) |
 | [`ai_util`](./ai_util.md) | [API](./ai_util.md) |
 
 Source of truth: exported declarations and comments in each package (prefer a `doc.go` package overview).
