@@ -378,8 +378,9 @@ func pluginPath(plugin Plugin) string {
 }
 
 // copyWouldChange reports whether AgentPluginCopy would leave different
-// bytes at dst. Files already at dst that the copy does not write are ignored,
-// because a sync does not delete them.
+// bytes at dst. Unmanaged files already at dst (outside plugin.json,
+// mcp.json, and skills/) are ignored. Managed content is compared both
+// ways so missing source files that would be pruned count as drift.
 func copyWouldChange(src, dst string) (bool, error) {
 	parent, err := os.MkdirTemp("", "slap-sync-test-")
 	if err != nil {
@@ -393,28 +394,80 @@ func copyWouldChange(src, dst string) (bool, error) {
 	if err := AlignPluginName(filepath.Join(staged, "plugin.json"), filepath.Base(dst)); err != nil {
 		return false, err
 	}
-	differ := false
-	err = filepath.WalkDir(staged, func(current string, d fs.DirEntry, err error) error {
-		if err != nil || differ || d.IsDir() {
-			return err
-		}
-		rel, err := filepath.Rel(staged, current)
-		if err != nil {
-			return err
-		}
-		same, err := sameFileBytes(current, filepath.Join(dst, rel))
-		if err != nil {
-			return err
-		}
-		if !same {
-			differ = true
-		}
-		return nil
-	})
+	stagedFiles, err := managedPluginFiles(staged)
 	if err != nil {
 		return false, err
 	}
-	return differ, nil
+	destFiles, err := managedPluginFiles(dst)
+	if err != nil {
+		return false, err
+	}
+	for rel := range stagedFiles {
+		same, err := sameFileBytes(filepath.Join(staged, rel), filepath.Join(dst, rel))
+		if err != nil {
+			return false, err
+		}
+		if !same {
+			return true, nil
+		}
+	}
+	for rel := range destFiles {
+		if _, ok := stagedFiles[rel]; !ok {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// managedPluginFiles lists relative paths under root that AgentPluginCopy
+// owns: plugin.json, mcp.json when present, and every regular file under skills/.
+func managedPluginFiles(root string) (map[string]struct{}, error) {
+	out := map[string]struct{}{}
+	info, err := os.Stat(root)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return out, nil
+		}
+		return nil, err
+	}
+	if !info.IsDir() {
+		return nil, fmt.Errorf("plugin destination %s is not a directory", root)
+	}
+	for _, name := range []string{"plugin.json", "mcp.json"} {
+		path := filepath.Join(root, name)
+		st, err := os.Stat(path)
+		if err != nil {
+			if os.IsNotExist(err) {
+				continue
+			}
+			return nil, err
+		}
+		if st.Mode().IsRegular() {
+			out[name] = struct{}{}
+		}
+	}
+	skills := filepath.Join(root, "skills")
+	err = filepath.WalkDir(skills, func(current string, d fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			if current == skills && os.IsNotExist(walkErr) {
+				return nil
+			}
+			return walkErr
+		}
+		if d.IsDir() {
+			return nil
+		}
+		rel, err := filepath.Rel(root, current)
+		if err != nil {
+			return err
+		}
+		out[rel] = struct{}{}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func sameFileBytes(left, right string) (bool, error) {

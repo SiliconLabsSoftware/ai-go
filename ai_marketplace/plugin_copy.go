@@ -21,6 +21,11 @@ import (
 // immediate skills/ directory that contains SKILL.md. A skill copy includes
 // the rest of that skill directory, such as scripts/, references/, and
 // assets/. Other files in src are left behind.
+//
+// Managed destination content is mirrored: each copied skill directory is
+// replaced, skill directories no longer present in src are removed from dst,
+// and mcp.json is removed from dst when src no longer has that file.
+// Unmanaged files already at dst (for example README.md) are left alone.
 func AgentPluginCopy(src, dst string) error {
 	srcRoot, err := filepath.Abs(src)
 	if err != nil {
@@ -52,17 +57,18 @@ func AgentPluginCopy(src, dst string) error {
 		return err
 	}
 	mcp := filepath.Join(srcRoot, "mcp.json")
+	mcpDst := filepath.Join(dstRoot, "mcp.json")
 	if st, err := os.Stat(mcp); err == nil && st.Mode().IsRegular() {
-		if err := copyRegularFile(mcp, filepath.Join(dstRoot, "mcp.json")); err != nil {
+		if err := copyRegularFile(mcp, mcpDst); err != nil {
 			return err
 		}
+	} else if err := os.Remove(mcpDst); err != nil && !os.IsNotExist(err) {
+		return err
 	}
+	keepSkills := map[string]struct{}{}
 	skillsDir := filepath.Join(srcRoot, "skills")
 	entries, err := os.ReadDir(skillsDir)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return nil
-		}
+	if err != nil && !os.IsNotExist(err) {
 		return err
 	}
 	for _, entry := range entries {
@@ -75,8 +81,36 @@ func AgentPluginCopy(src, dst string) error {
 		if err != nil || !st.Mode().IsRegular() {
 			continue
 		}
+		keepSkills[entry.Name()] = struct{}{}
 		skillDst := filepath.Join(dstRoot, "skills", entry.Name())
+		if err := os.RemoveAll(skillDst); err != nil {
+			return err
+		}
 		if err := copyTree(srcRoot, skillSrc, skillDst); err != nil {
+			return err
+		}
+	}
+	return pruneObsoleteSkills(filepath.Join(dstRoot, "skills"), keepSkills)
+}
+
+// pruneObsoleteSkills removes skill directories under skillsDir that are not
+// listed in keep. Non-directory entries are left alone.
+func pruneObsoleteSkills(skillsDir string, keep map[string]struct{}) error {
+	entries, err := os.ReadDir(skillsDir)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return err
+	}
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		if _, ok := keep[entry.Name()]; ok {
+			continue
+		}
+		if err := os.RemoveAll(filepath.Join(skillsDir, entry.Name())); err != nil {
 			return err
 		}
 	}

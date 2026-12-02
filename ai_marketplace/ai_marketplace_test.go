@@ -1099,3 +1099,96 @@ func TestAgentPluginCopyRequiresManifest(t *testing.T) {
 		t.Fatalf("err=%v", err)
 	}
 }
+
+func TestAgentPluginCopyPrunesObsoleteManagedContent(t *testing.T) {
+	src := t.TempDir()
+	dst := t.TempDir()
+	write := func(root, rel, body string) {
+		t.Helper()
+		path := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(src, "plugin.json", `{"name":"demo"}`)
+	write(src, "skills/keep/SKILL.md", "# keep")
+	write(src, "skills/keep/notes.md", "keep notes")
+
+	write(dst, "plugin.json", `{"name":"demo"}`)
+	write(dst, "mcp.json", `{"mcpServers":{}}`)
+	write(dst, "README.md", "leave me")
+	write(dst, "skills/keep/SKILL.md", "# old keep")
+	write(dst, "skills/keep/notes.md", "old notes")
+	write(dst, "skills/keep/gone.md", "remove me")
+	write(dst, "skills/obsolete/SKILL.md", "# obsolete")
+	write(dst, "skills/notes.txt", "not a skill directory")
+
+	if err := AgentPluginCopy(src, dst); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dst, "skills", "obsolete")); !os.IsNotExist(err) {
+		t.Fatalf("obsolete skill remained, err=%v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dst, "skills", "keep", "gone.md")); !os.IsNotExist(err) {
+		t.Fatalf("deleted skill file remained, err=%v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dst, "mcp.json")); !os.IsNotExist(err) {
+		t.Fatalf("mcp.json remained after source removal, err=%v", err)
+	}
+	if got := string(readBytes(t, filepath.Join(dst, "skills", "keep", "SKILL.md"))); got != "# keep" {
+		t.Fatalf("kept skill not refreshed: %q", got)
+	}
+	if got := string(readBytes(t, filepath.Join(dst, "README.md"))); got != "leave me" {
+		t.Fatalf("unmanaged file changed: %q", got)
+	}
+	if got := string(readBytes(t, filepath.Join(dst, "skills", "notes.txt"))); got != "not a skill directory" {
+		t.Fatalf("non-skill skills entry changed: %q", got)
+	}
+}
+
+func TestSyncTestDetectsObsoleteSkill(t *testing.T) {
+	root := t.TempDir()
+	writeSyncPlugin(t, filepath.Join(root, "external"), "copied", "# skill\n")
+	writeSyncPlugin(t, filepath.Join(root, "plugins", "copied"), "copied", "# skill\n")
+	obsolete := filepath.Join(root, "plugins", "copied", "skills", "old-skill")
+	if err := os.MkdirAll(obsolete, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(obsolete, "SKILL.md"), []byte("# old\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	doc := `{
+  "plugins": [
+    {"path": "plugins/copied", "name": "copied-plugin", "source": "external"}
+  ]
+}`
+	if err := os.WriteFile(filepath.Join(root, "ai-package.json"), []byte(doc), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	file, err := Load(filepath.Join(root, "ai-package.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	err = SyncTest(file, &out)
+	if !errors.Is(err, ErrNotSynchronized) {
+		t.Fatalf("err=%v output=%s", err, out.String())
+	}
+	if !strings.Contains(out.String(), "sync: plugins/copied would change") {
+		t.Fatalf("output=%s", out.String())
+	}
+	if _, err := os.Stat(filepath.Join(obsolete, "SKILL.md")); err != nil {
+		t.Fatalf("sync --test deleted obsolete skill: %v", err)
+	}
+
+	out.Reset()
+	if err := SyncPlugin(file, "copied-plugin", &out); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(obsolete); !os.IsNotExist(err) {
+		t.Fatalf("obsolete skill remained after sync, err=%v", err)
+	}
+}
