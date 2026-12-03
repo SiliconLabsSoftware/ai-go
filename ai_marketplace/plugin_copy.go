@@ -12,20 +12,40 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
+// Client-owned payloads use reverse-domain namespaces. Runtime directories
+// support shared hook scripts and the native manifests used by older clients.
+var extensionDirectory = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)+$`)
+
+var runtimeDirectories = map[string]bool{
+	"scripts": true, "context": true, "assets": true,
+	".codex-plugin": true, ".cursor-plugin": true, ".claude-plugin": true,
+}
+
+var nativeManifestDirs = []string{
+	".codex-plugin", ".cursor-plugin", ".claude-plugin",
+}
+
+func isManagedPluginDir(name string) bool {
+	return runtimeDirectories[name] || extensionDirectory.MatchString(name)
+}
+
 // AgentPluginCopy copies the Agent Plugins 1.0 content of src into dst.
 //
-// It copies plugin.json, mcp.json when that file is present, and each
-// immediate skills/ directory that contains SKILL.md. A skill copy includes
-// the rest of that skill directory, such as scripts/, references/, and
-// assets/. Other files in src are left behind.
+// It copies plugin.json, mcp.json when that file is present, each immediate
+// skills/ directory that contains SKILL.md (including its scripts/,
+// references/, and assets/), client extension directories, native client
+// manifests, and shared scripts/, context/, and assets/. Other files in src
+// are left behind.
 //
-// Managed destination content is mirrored: each copied skill directory is
-// replaced, skill directories no longer present in src are removed from dst,
-// and mcp.json is removed from dst when src no longer has that file.
-// Unmanaged files already at dst (for example README.md) are left alone.
+// Managed destination content is mirrored: each copied skill directory and
+// managed runtime or extension directory is replaced, obsolete skill and
+// managed directories no longer present in src are removed from dst, and
+// mcp.json is removed from dst when src no longer has that file. Unmanaged
+// files already at dst (for example README.md) are left alone.
 func AgentPluginCopy(src, dst string) error {
 	srcRoot, err := filepath.Abs(src)
 	if err != nil {
@@ -65,6 +85,50 @@ func AgentPluginCopy(src, dst string) error {
 	} else if err := os.Remove(mcpDst); err != nil && !os.IsNotExist(err) {
 		return err
 	}
+	keepManaged := map[string]struct{}{}
+	rootEntries, err := os.ReadDir(srcRoot)
+	if err != nil {
+		return err
+	}
+	for _, entry := range rootEntries {
+		name := entry.Name()
+		if !isManagedPluginDir(name) {
+			continue
+		}
+		source := filepath.Join(srcRoot, name)
+		isSymlink := entry.Type()&os.ModeSymlink != 0
+		if !entry.IsDir() && !isSymlink {
+			continue
+		}
+		if isSymlink {
+			resolved, err := filepath.EvalSymlinks(source)
+			if err != nil {
+				return err
+			}
+			if !contained(srcRoot, resolved) {
+				return fmt.Errorf("symlink %s resolves outside the plugin source", name)
+			}
+			resolvedInfo, err := os.Stat(resolved)
+			if err != nil {
+				return err
+			}
+			if !resolvedInfo.IsDir() {
+				continue
+			}
+		}
+		keepManaged[name] = struct{}{}
+		target := filepath.Join(dstRoot, name)
+		if err := os.RemoveAll(target); err != nil {
+			return err
+		}
+		// copyTree applies the same symlink containment checks as skill copies.
+		if err := copyTree(srcRoot, source, target); err != nil {
+			return err
+		}
+	}
+	if err := pruneObsoleteManagedDirs(dstRoot, keepManaged); err != nil {
+		return err
+	}
 	keepSkills := map[string]struct{}{}
 	skillsDir := filepath.Join(srcRoot, "skills")
 	entries, err := os.ReadDir(skillsDir)
@@ -91,6 +155,31 @@ func AgentPluginCopy(src, dst string) error {
 		}
 	}
 	return pruneObsoleteSkills(filepath.Join(dstRoot, "skills"), keepSkills)
+}
+
+// pruneObsoleteManagedDirs removes managed runtime and extension directories
+// under dstRoot that are not listed in keep. Unmanaged entries are left alone.
+func pruneObsoleteManagedDirs(dstRoot string, keep map[string]struct{}) error {
+	entries, err := os.ReadDir(dstRoot)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return err
+	}
+	for _, entry := range entries {
+		name := entry.Name()
+		if !entry.IsDir() || !isManagedPluginDir(name) {
+			continue
+		}
+		if _, ok := keep[name]; ok {
+			continue
+		}
+		if err := os.RemoveAll(filepath.Join(dstRoot, name)); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // pruneObsoleteSkills removes skill directories under skillsDir that are not
@@ -174,6 +263,31 @@ func AlignPluginName(manifestPath, dirName string) error {
 		return err
 	}
 	return os.WriteFile(manifestPath, updated, 0o644)
+}
+
+// alignCopiedManifests aligns plugin.json and any present native client
+// manifests under dstRoot so their "name" matches dirName.
+func alignCopiedManifests(dstRoot, dirName string) error {
+	if err := AlignPluginName(filepath.Join(dstRoot, "plugin.json"), dirName); err != nil {
+		return err
+	}
+	for _, dir := range nativeManifestDirs {
+		manifest := filepath.Join(dstRoot, dir, "plugin.json")
+		st, err := os.Stat(manifest)
+		if err != nil {
+			if os.IsNotExist(err) {
+				continue
+			}
+			return err
+		}
+		if !st.Mode().IsRegular() {
+			continue
+		}
+		if err := AlignPluginName(manifest, dirName); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // replaceJSONName rewrites the top-level name string and leaves the rest
