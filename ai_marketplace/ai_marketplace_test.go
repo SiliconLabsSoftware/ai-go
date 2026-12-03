@@ -1192,3 +1192,177 @@ func TestSyncTestDetectsObsoleteSkill(t *testing.T) {
 		t.Fatalf("obsolete skill remained after sync, err=%v", err)
 	}
 }
+
+func TestAgentPluginCopyPreservesHookRuntime(t *testing.T) {
+	src := t.TempDir()
+	files := map[string]string{
+		"plugin.json":                           `{"name":"guardrail"}`,
+		"com.openai.codex/hooks/hooks.json":     `{"hooks":{"PreToolUse":[]}}`,
+		"com.cursor/hooks/hooks.json":           `{"version":1,"hooks":{}}`,
+		"com.github.copilot/hooks/hooks.json":   `{"version":1,"hooks":{}}`,
+		"com.anthropic.claude/hooks/hooks.json": `{"hooks":{}}`,
+		".codex-plugin/plugin.json":             `{"name":"guardrail","hooks":"./com.openai.codex/hooks/hooks.json"}`,
+		".cursor-plugin/plugin.json":            `{"name":"guardrail","hooks":"./com.cursor/hooks/hooks.json"}`,
+		".claude-plugin/plugin.json":            `{"name":"guardrail","hooks":"./com.anthropic.claude/hooks/hooks.json"}`,
+		"scripts/guard.py":                      "#!/usr/bin/env python3\n",
+		"context/guard.md":                      "SDKs are read-only.\n",
+		"assets/icon.png":                       "icon",
+	}
+	for rel, body := range files {
+		path := filepath.Join(src, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	dst := t.TempDir()
+	if err := AgentPluginCopy(src, dst); err != nil {
+		t.Fatal(err)
+	}
+	for rel, want := range files {
+		got, err := os.ReadFile(filepath.Join(dst, filepath.FromSlash(rel)))
+		if err != nil || string(got) != want {
+			t.Errorf("%s: got %q, %v", rel, got, err)
+		}
+	}
+	info, err := os.Stat(filepath.Join(dst, "scripts", "guard.py"))
+	if err != nil || info.Mode().Perm() != 0o755 {
+		t.Fatalf("executable mode not preserved: %v", err)
+	}
+}
+
+func TestAgentPluginCopyRejectsEscapingHookRuntimeSymlinks(t *testing.T) {
+	for _, name := range []string{"scripts", "com.openai.codex", ".cursor-plugin"} {
+		t.Run(name, func(t *testing.T) {
+			src := t.TempDir()
+			if err := os.WriteFile(filepath.Join(src, "plugin.json"), []byte(`{"name":"guardrail"}`), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink(t.TempDir(), filepath.Join(src, name)); err != nil {
+				t.Fatal(err)
+			}
+			err := AgentPluginCopy(src, t.TempDir())
+			if err == nil || !strings.Contains(err.Error(), "outside the plugin source") {
+				t.Fatalf("expected containment error, got %v", err)
+			}
+		})
+	}
+}
+
+func TestAgentPluginCopyPrunesObsoleteHookRuntime(t *testing.T) {
+	src := t.TempDir()
+	dst := t.TempDir()
+	write := func(root, rel, body string) {
+		t.Helper()
+		path := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(src, "plugin.json", `{"name":"guardrail"}`)
+	write(src, "scripts/keep.py", "keep\n")
+	write(src, "com.cursor/hooks/hooks.json", `{"version":1}`)
+
+	write(dst, "plugin.json", `{"name":"guardrail"}`)
+	write(dst, "README.md", "unmanaged")
+	write(dst, "scripts/keep.py", "old\n")
+	write(dst, "scripts/stale.py", "stale\n")
+	write(dst, "context/stale.md", "stale\n")
+	write(dst, "com.cursor/hooks/hooks.json", `{"version":0}`)
+	write(dst, "com.openai.codex/hooks/hooks.json", `{"hooks":{}}`)
+	write(dst, ".codex-plugin/plugin.json", `{"name":"guardrail"}`)
+
+	if err := AgentPluginCopy(src, dst); err != nil {
+		t.Fatal(err)
+	}
+	for _, gone := range []string{
+		"scripts/stale.py",
+		"context",
+		"com.openai.codex",
+		".codex-plugin",
+	} {
+		if _, err := os.Stat(filepath.Join(dst, filepath.FromSlash(gone))); !os.IsNotExist(err) {
+			t.Fatalf("%s remained after sync, err=%v", gone, err)
+		}
+	}
+	if got := string(readBytes(t, filepath.Join(dst, "scripts", "keep.py"))); got != "keep\n" {
+		t.Fatalf("scripts/keep.py=%q", got)
+	}
+	if got := string(readBytes(t, filepath.Join(dst, "com.cursor", "hooks", "hooks.json"))); got != `{"version":1}` {
+		t.Fatalf("com.cursor/hooks/hooks.json=%q", got)
+	}
+	if got := string(readBytes(t, filepath.Join(dst, "README.md"))); got != "unmanaged" {
+		t.Fatalf("README.md=%q", got)
+	}
+}
+
+func TestSyncTestDetectsHookRuntimeDriftAndAlignsNativeManifests(t *testing.T) {
+	root := t.TempDir()
+	src := filepath.Join(root, "external")
+	dst := filepath.Join(root, "plugins", "slab-guardrails")
+	write := func(base, rel, body string) {
+		t.Helper()
+		path := filepath.Join(base, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(src, "plugin.json", `{"name":"external-guardrail"}`)
+	write(src, "skills/guard/SKILL.md", "# guard\n")
+	write(src, "scripts/deny.py", "print('v1')\n")
+	write(src, "com.cursor/hooks/hooks.json", `{"version":1}`)
+	write(src, ".cursor-plugin/plugin.json", `{"name":"external-guardrail","hooks":"./com.cursor/hooks/hooks.json"}`)
+
+	doc := `{
+  "plugins": [
+    {"path": "plugins/slab-guardrails", "name": "slab-guardrails", "source": "external"}
+  ]
+}`
+	write(root, "ai-package.json", doc)
+	file, err := Load(filepath.Join(root, "ai-package.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var out bytes.Buffer
+	if err := SyncPlugin(file, "slab-guardrails", &out); err != nil {
+		t.Fatal(err)
+	}
+	gotNative := string(readBytes(t, filepath.Join(dst, ".cursor-plugin", "plugin.json")))
+	if !strings.Contains(gotNative, `"name":"slab-guardrails"`) {
+		t.Fatalf("native manifest name was not aligned: %s", gotNative)
+	}
+
+	out.Reset()
+	if err := SyncTest(file, &out); err != nil {
+		t.Fatalf("expected synchronized after sync, got err=%v output=%s", err, out.String())
+	}
+
+	// Mutate a hook script in source and confirm SyncTest detects drift.
+	write(src, "scripts/deny.py", "print('v2')\n")
+	out.Reset()
+	err = SyncTest(file, &out)
+	if !errors.Is(err, ErrNotSynchronized) {
+		t.Fatalf("expected ErrNotSynchronized on script drift, got err=%v output=%s", err, out.String())
+	}
+	if !strings.Contains(out.String(), "sync: plugins/slab-guardrails would change") {
+		t.Fatalf("output=%s", out.String())
+	}
+
+	// Add a stale extension directory in destination and confirm SyncTest detects it.
+	write(src, "scripts/deny.py", "print('v1')\n")
+	write(dst, "com.openai.codex/hooks/hooks.json", `{"hooks":{}}`)
+	out.Reset()
+	err = SyncTest(file, &out)
+	if !errors.Is(err, ErrNotSynchronized) {
+		t.Fatalf("expected ErrNotSynchronized on stale extension dir, got err=%v output=%s", err, out.String())
+	}
+}

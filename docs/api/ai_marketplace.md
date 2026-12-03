@@ -52,9 +52,9 @@ func AgentPluginCopy(src, dst string) error
 
 AgentPluginCopy copies the Agent Plugins 1.0 content of src into dst.
 
-It copies plugin.json, mcp.json when that file is present, and each immediate skills/ directory that contains SKILL.md. A skill copy includes the rest of that skill directory, such as scripts/, references/, and assets/. Other files in src are left behind.
+It copies plugin.json, mcp.json when that file is present, each immediate skills/ directory that contains SKILL.md \(including its scripts/, references/, and assets/\), client extension directories, native client manifests, and shared scripts/, context/, and assets/. Other files in src are left behind.
 
-Managed destination content is mirrored: each copied skill directory is replaced, skill directories no longer present in src are removed from dst, and mcp.json is removed from dst when src no longer has that file. Unmanaged files already at dst \(for example README.md\) are left alone.
+Managed destination content is mirrored: each copied skill directory and managed runtime or extension directory is replaced, obsolete skill and managed directories no longer present in src are removed from dst, and mcp.json is removed from dst when src no longer has that file. Unmanaged files already at dst \(for example README.md\) are left alone.
 
 <a name="AlignPluginName"></a>
 ## func [AlignPluginName](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_marketplace/plugin_copy.go#L133>)

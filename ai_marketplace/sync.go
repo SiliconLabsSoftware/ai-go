@@ -379,8 +379,9 @@ func pluginPath(plugin Plugin) string {
 
 // copyWouldChange reports whether AgentPluginCopy would leave different
 // bytes at dst. Unmanaged files already at dst (outside plugin.json,
-// mcp.json, and skills/) are ignored. Managed content is compared both
-// ways so missing source files that would be pruned count as drift.
+// mcp.json, skills/, and managed runtime or extension directories) are
+// ignored. Managed content is compared both ways so missing source files
+// that would be pruned count as drift.
 func copyWouldChange(src, dst string) (bool, error) {
 	parent, err := os.MkdirTemp("", "slap-sync-test-")
 	if err != nil {
@@ -391,7 +392,7 @@ func copyWouldChange(src, dst string) (bool, error) {
 	if err := AgentPluginCopy(src, staged); err != nil {
 		return false, err
 	}
-	if err := AlignPluginName(filepath.Join(staged, "plugin.json"), filepath.Base(dst)); err != nil {
+	if err := alignCopiedManifests(staged, filepath.Base(dst)); err != nil {
 		return false, err
 	}
 	stagedFiles, err := managedPluginFiles(staged)
@@ -420,7 +421,8 @@ func copyWouldChange(src, dst string) (bool, error) {
 }
 
 // managedPluginFiles lists relative paths under root that AgentPluginCopy
-// owns: plugin.json, mcp.json when present, and every regular file under skills/.
+// owns: plugin.json, mcp.json when present, every regular file under skills/,
+// and every regular file under managed runtime and extension directories.
 func managedPluginFiles(root string) (map[string]struct{}, error) {
 	out := map[string]struct{}{}
 	info, err := os.Stat(root)
@@ -446,26 +448,37 @@ func managedPluginFiles(root string) (map[string]struct{}, error) {
 			out[name] = struct{}{}
 		}
 	}
-	skills := filepath.Join(root, "skills")
-	err = filepath.WalkDir(skills, func(current string, d fs.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			if current == skills && os.IsNotExist(walkErr) {
-				return nil
-			}
-			return walkErr
-		}
-		if d.IsDir() {
-			return nil
-		}
-		rel, err := filepath.Rel(root, current)
-		if err != nil {
-			return err
-		}
-		out[rel] = struct{}{}
-		return nil
-	})
+	walkDirs := []string{filepath.Join(root, "skills")}
+	rootEntries, err := os.ReadDir(root)
 	if err != nil {
 		return nil, err
+	}
+	for _, entry := range rootEntries {
+		if entry.IsDir() && isManagedPluginDir(entry.Name()) {
+			walkDirs = append(walkDirs, filepath.Join(root, entry.Name()))
+		}
+	}
+	for _, dir := range walkDirs {
+		err = filepath.WalkDir(dir, func(current string, d fs.DirEntry, walkErr error) error {
+			if walkErr != nil {
+				if current == dir && os.IsNotExist(walkErr) {
+					return nil
+				}
+				return walkErr
+			}
+			if d.IsDir() {
+				return nil
+			}
+			rel, err := filepath.Rel(root, current)
+			if err != nil {
+				return err
+			}
+			out[rel] = struct{}{}
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
 	}
 	return out, nil
 }
@@ -557,7 +570,7 @@ func SyncOne(file File, plugin Plugin, out io.Writer, mu *sync.Mutex) error {
 	if err := AgentPluginCopy(src, dest); err != nil {
 		return fmt.Errorf("sync %s: %w", pluginLabel(plugin), err)
 	}
-	if err := AlignPluginName(filepath.Join(dest, "plugin.json"), filepath.Base(dest)); err != nil {
+	if err := alignCopiedManifests(dest, filepath.Base(dest)); err != nil {
 		return fmt.Errorf("sync %s: %w", pluginLabel(plugin), err)
 	}
 	mu.Lock()
