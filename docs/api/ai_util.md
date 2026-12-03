@@ -8,6 +8,7 @@ import "github.com/SiliconLabsSoftware/ai-go/ai_util"
 
 ## Index
 
+- [func InitConfiguration\(data \[\]byte\) error](<#InitConfiguration>)
 - [func ModifyMultipleFiles\(sc ai\_llm.LlmContext, files \[\]string, instruction string\) \(string, error\)](<#ModifyMultipleFiles>)
 - [func ModifySingleFile\(sc ai\_llm.LlmContext, file string, instruction string\) \(string, error\)](<#ModifySingleFile>)
 - [func PrintEmbeddingData\(emb \*ai\_llm.GaspEmb, showNumbers bool\)](<#PrintEmbeddingData>)
@@ -16,6 +17,15 @@ import "github.com/SiliconLabsSoftware/ai-go/ai_util"
 - [func PrintResponse\(sc ai\_llm.LlmContext, response string\)](<#PrintResponse>)
 - [func SplitLines\(s string\) \[\]string](<#SplitLines>)
 
+
+<a name="InitConfiguration"></a>
+## func [InitConfiguration](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_util/configuration.go#L20>)
+
+```go
+func InitConfiguration(data []byte) error
+```
+
+InitConfiguration installs Silicon Labs LLM servers and package path URLs from a combined internal configuration JSON document \(the same shape as gavel's and silabs\-internal\-go's internal\-configuration.json\). It parses the document once, passes "llm\_hosts" to ai\_llm.InitServers, and passes "paths" to w\_pkg.InitRawConfiguration.
 
 <a name="ModifyMultipleFiles"></a>
 ## func [ModifyMultipleFiles](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_util/util.go#L58>)

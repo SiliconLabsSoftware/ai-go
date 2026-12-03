@@ -44,7 +44,7 @@ var NoEmoji bool
 ```
 
 <a name="AgentPluginCopy"></a>
-## func [AgentPluginCopy](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_marketplace/plugin_copy.go#L24>)
+## func [AgentPluginCopy](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_marketplace/plugin_copy.go#L29>)
 
 ```go
 func AgentPluginCopy(src, dst string) error
@@ -57,7 +57,7 @@ It copies plugin.json, mcp.json when that file is present, each immediate skills
 Managed destination content is mirrored: each copied skill directory and managed runtime or extension directory is replaced, obsolete skill and managed directories no longer present in src are removed from dst, and mcp.json is removed from dst when src no longer has that file. Unmanaged files already at dst \(for example README.md\) are left alone.
 
 <a name="AlignPluginName"></a>
-## func [AlignPluginName](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_marketplace/plugin_copy.go#L133>)
+## func [AlignPluginName](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_marketplace/plugin_copy.go#L167>)
 
 ```go
 func AlignPluginName(manifestPath, dirName string) error
@@ -93,7 +93,7 @@ func SyncAll(file File, out io.Writer) error
 SyncAll runs SyncOne for every published plugin, each in its own goroutine. Unpublished plugins are left alone on disk. When every copy succeeds, each marketplace catalog is fully rewritten from the ai\-package.json envelope and the published plugins that have a usable destination copy.
 
 <a name="SyncOne"></a>
-## func [SyncOne](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_marketplace/sync.go#L486>)
+## func [SyncOne](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_marketplace/sync.go#L539>)
 
 ```go
 func SyncOne(file File, plugin Plugin, out io.Writer, mu *sync.Mutex) error
@@ -102,7 +102,7 @@ func SyncOne(file File, plugin Plugin, out io.Writer, mu *sync.Mutex) error
 SyncOne syncs a single plugin entry.
 
 <a name="SyncPlugin"></a>
-## func [SyncPlugin](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_marketplace/sync.go#L439>)
+## func [SyncPlugin](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_marketplace/sync.go#L492>)
 
 ```go
 func SyncPlugin(file File, x string, out io.Writer) error
