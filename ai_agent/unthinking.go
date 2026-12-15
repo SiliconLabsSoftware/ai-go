@@ -68,7 +68,7 @@ func (c *UnthinkingAgent) Setup(f *w_go.FeedbackStyle) error {
 	return nil
 }
 
-// unthinkingMcpConfig matches the structure of ~/.unthinking/mcp.json (same format as ~/.cursor/mcp.json).
+// unthinkingMcpConfig matches the structure of ~/.silabs/.unthinking/mcp.json (same format as ~/.cursor/mcp.json).
 type unthinkingMcpConfig struct {
 	McpServers map[string]unthinkingMcpServerEntry `json:"mcpServers"`
 }
@@ -85,7 +85,7 @@ func unthinkingMcpPath() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, ".unthinking", "mcp.json"), nil
+	return filepath.Join(home, ".silabs", ".unthinking", "mcp.json"), nil
 }
 
 func (d *UnthinkingAgent) ListMcpServers() ([]*McpServer, error) {
@@ -191,7 +191,7 @@ func unthinkingAgentSummary() string {
 }
 
 func unthinkingAgentNotes() string {
-	return "No external tools, credentials, or network calls are involved. Configuration for MCP test helpers lives under ~/.unthinking/."
+	return "No external tools, credentials, or network calls are involved. Configuration for MCP test helpers lives under ~/.silabs/.unthinking/."
 }
 
 func activateUnthinkingAgent(ca AvailableAgent) InstalledAgent {
