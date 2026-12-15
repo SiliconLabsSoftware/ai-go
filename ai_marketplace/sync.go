@@ -592,7 +592,7 @@ func SyncOne(file File, plugin Plugin, out io.Writer, mu *sync.Mutex) error {
 func syncOne(file File, plugin Plugin, out io.Writer, mu *sync.Mutex, branch string) error {
 	if strings.TrimSpace(plugin.Source) == "here" {
 		mu.Lock()
-		fmt.Fprintln(out, emsg(w_go.EmojiCheck, "This plugin root source is right here. Nothing to do!"))
+		fmt.Fprintln(out, emsg(w_go.EmojiCheck, "Plugin root source is local; no remote sync required."))
 		mu.Unlock()
 		return nil
 	}

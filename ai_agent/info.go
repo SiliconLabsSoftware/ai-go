@@ -28,7 +28,7 @@ type AgentCLIInfo struct {
 	Notes       string
 }
 
-// GetAgentCLIInfo returns descriptive metadata for a registered agent key (e.g. "cursor", "dummy").
+// GetAgentCLIInfo returns descriptive metadata for a registered agent key (e.g. "cursor", "unthinking").
 func GetAgentCLIInfo(registryKey string) (AgentCLIInfo, error) {
 	ca := Agent(registryKey)
 	if ca.InstallationFunction == nil {

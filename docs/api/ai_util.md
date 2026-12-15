@@ -28,7 +28,7 @@ func InitConfiguration(data []byte) error
 InitConfiguration installs Silicon Labs LLM servers and package path URLs from a combined internal configuration JSON document \(the same shape as gavel's and silabs\-internal\-go's internal\-configuration.json\). It parses the document once, passes "llm\_hosts" to ai\_llm.InitServers, and passes "paths" to w\_pkg.InitRawConfiguration.
 
 <a name="ModifyMultipleFiles"></a>
-## func [ModifyMultipleFiles](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_util/util.go#L58>)
+## func [ModifyMultipleFiles](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_util/util.go#L62>)
 
 ```go
 func ModifyMultipleFiles(sc ai_llm.LlmContext, files []string, instruction string) (string, error)
@@ -37,7 +37,7 @@ func ModifyMultipleFiles(sc ai_llm.LlmContext, files []string, instruction strin
 
 
 <a name="ModifySingleFile"></a>
-## func [ModifySingleFile](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_util/util.go#L48>)
+## func [ModifySingleFile](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_util/util.go#L52>)
 
 ```go
 func ModifySingleFile(sc ai_llm.LlmContext, file string, instruction string) (string, error)
@@ -46,7 +46,7 @@ func ModifySingleFile(sc ai_llm.LlmContext, file string, instruction string) (st
 
 
 <a name="PrintEmbeddingData"></a>
-## func [PrintEmbeddingData](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_util/util.go#L16>)
+## func [PrintEmbeddingData](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_util/util.go#L20>)
 
 ```go
 func PrintEmbeddingData(emb *ai_llm.GaspEmb, showNumbers bool)
@@ -55,7 +55,7 @@ func PrintEmbeddingData(emb *ai_llm.GaspEmb, showNumbers bool)
 
 
 <a name="PrintEmbeddings"></a>
-## func [PrintEmbeddings](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_util/util.go#L29>)
+## func [PrintEmbeddings](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_util/util.go#L33>)
 
 ```go
 func PrintEmbeddings(sc ai_llm.LlmContext, embs []float64)
@@ -64,7 +64,7 @@ func PrintEmbeddings(sc ai_llm.LlmContext, embs []float64)
 
 
 <a name="PrintPrompt"></a>
-## func [PrintPrompt](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_util/util.go#L12>)
+## func [PrintPrompt](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_util/util.go#L16>)
 
 ```go
 func PrintPrompt(prompt string)
@@ -73,7 +73,7 @@ func PrintPrompt(prompt string)
 
 
 <a name="PrintResponse"></a>
-## func [PrintResponse](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_util/util.go#L35>)
+## func [PrintResponse](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_util/util.go#L39>)
 
 ```go
 func PrintResponse(sc ai_llm.LlmContext, response string)
@@ -82,7 +82,7 @@ func PrintResponse(sc ai_llm.LlmContext, response string)
 
 
 <a name="SplitLines"></a>
-## func [SplitLines](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_util/util.go#L39>)
+## func [SplitLines](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_util/util.go#L43>)
 
 ```go
 func SplitLines(s string) []string

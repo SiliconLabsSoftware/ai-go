@@ -41,20 +41,20 @@ func (s simpleAgentStatistics) CacheReadTokens() int    { return s.cacheReadToke
 func (s simpleAgentStatistics) CacheWriteTokens() int   { return s.cacheWriteTokens }
 func (s simpleAgentStatistics) CostUsd() float64        { return s.costUsd }
 
-var villageIdiotIncreasingTokenCount = 0
-var villageIdiotIncreasingCost = 0.01
+var unthinkingPlaceholderTokenCount = 0
+var unthinkingPlaceholderCost = 0.01
 
 // NewAgentStatistics returns statistics for a completed agent run. Unknown fields (tokens, cost) use placeholder values until filled in.
 func NewAgentStatistics(duration time.Duration) AgentStatistics {
-	villageIdiotIncreasingCost += 0.01 // each next request is one penny more
-	villageIdiotIncreasingTokenCount++ // Each next request is 1 token more than the previous one, starting at 1
+	unthinkingPlaceholderCost += 0.01 // each next request is one penny more
+	unthinkingPlaceholderTokenCount++ // each next request is 1 token more than the previous one, starting at 1
 	return simpleAgentStatistics{
 		duration:         duration,
-		inputTokens:      villageIdiotIncreasingTokenCount,
+		inputTokens:      unthinkingPlaceholderTokenCount,
 		outputTokens:     0,
 		cacheReadTokens:  0,
 		cacheWriteTokens: 0,
-		costUsd:          villageIdiotIncreasingCost,
+		costUsd:          unthinkingPlaceholderCost,
 	}
 }
 
@@ -124,7 +124,7 @@ func httpHeadersToMap(headers []HttpHeader) map[string]string {
 }
 
 func DefaultAgent() string {
-	return DUMMY
+	return UNTHINKING
 }
 
 func Agent(name string) AvailableAgent {

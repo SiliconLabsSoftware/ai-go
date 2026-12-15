@@ -169,7 +169,7 @@ func (sc ollamaServerContext) PrintServerModelGroups() error {
 }
 
 func (sc ollamaServerContext) PrintServerKeyInfo() error {
-	fmt.Println("Unimplemented")
+	fmt.Println("Ollama does not expose API key information")
 	return nil
 }
 
@@ -231,7 +231,6 @@ func ollamaRawApi(sc LlmContext, authorizationKey string, method string, uri str
 		return nil, err
 	}
 
-	fmt.Println(response.StatusCode, string(responseData))
 	result := gjson.Parse(string(responseData))
 
 	if result.Get("error").Exists() {

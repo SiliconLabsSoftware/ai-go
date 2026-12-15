@@ -75,18 +75,6 @@ import "github.com/SiliconLabsSoftware/ai-go/ai_agent"
   - [func \(c \*CursorAgent\) SetDefaultModel\(model string\) error](<#CursorAgent.SetDefaultModel>)
   - [func \(c \*CursorAgent\) Setup\(f \*w\_go.FeedbackStyle\) error](<#CursorAgent.Setup>)
   - [func \(c \*CursorAgent\) Version\(\) \(string, error\)](<#CursorAgent.Version>)
-- [type DummyAgent](<#DummyAgent>)
-  - [func \(d \*DummyAgent\) AddMcpServer\(name string, server \*McpServer\) error](<#DummyAgent.AddMcpServer>)
-  - [func \(d \*DummyAgent\) ConfiguredAgent\(\) AvailableAgent](<#DummyAgent.ConfiguredAgent>)
-  - [func \(d \*DummyAgent\) GetDefaultModel\(\) \(string, error\)](<#DummyAgent.GetDefaultModel>)
-  - [func \(d \*DummyAgent\) ListMcpServers\(\) \(\[\]\*McpServer, error\)](<#DummyAgent.ListMcpServers>)
-  - [func \(d \*DummyAgent\) ListModels\(\) \(\[\]string, error\)](<#DummyAgent.ListModels>)
-  - [func \(d \*DummyAgent\) Name\(\) string](<#DummyAgent.Name>)
-  - [func \(\*DummyAgent\) PathAddition\(\) string](<#DummyAgent.PathAddition>)
-  - [func \(d \*DummyAgent\) Prompt\(task string, opts PromptOptions\) \(AgentResponse, error\)](<#DummyAgent.Prompt>)
-  - [func \(d \*DummyAgent\) SetDefaultModel\(model string\) error](<#DummyAgent.SetDefaultModel>)
-  - [func \(c \*DummyAgent\) Setup\(f \*w\_go.FeedbackStyle\) error](<#DummyAgent.Setup>)
-  - [func \(d \*DummyAgent\) Version\(\) \(string, error\)](<#DummyAgent.Version>)
 - [type EnvVarDoc](<#EnvVarDoc>)
 - [type HttpHeader](<#HttpHeader>)
 - [type InstalledAgent](<#InstalledAgent>)
@@ -113,6 +101,18 @@ import "github.com/SiliconLabsSoftware/ai-go/ai_agent"
   - [func PromptOptsInDir\(directory string, style \*w\_go.FeedbackStyle\) PromptOptions](<#PromptOptsInDir>)
   - [func PromptOptsInDirWithSessionID\(directory, sessionID string, style \*w\_go.FeedbackStyle\) PromptOptions](<#PromptOptsInDirWithSessionID>)
   - [func PromptOptsWithSessionID\(sessionID string, style \*w\_go.FeedbackStyle\) PromptOptions](<#PromptOptsWithSessionID>)
+- [type UnthinkingAgent](<#UnthinkingAgent>)
+  - [func \(d \*UnthinkingAgent\) AddMcpServer\(name string, server \*McpServer\) error](<#UnthinkingAgent.AddMcpServer>)
+  - [func \(d \*UnthinkingAgent\) ConfiguredAgent\(\) AvailableAgent](<#UnthinkingAgent.ConfiguredAgent>)
+  - [func \(d \*UnthinkingAgent\) GetDefaultModel\(\) \(string, error\)](<#UnthinkingAgent.GetDefaultModel>)
+  - [func \(d \*UnthinkingAgent\) ListMcpServers\(\) \(\[\]\*McpServer, error\)](<#UnthinkingAgent.ListMcpServers>)
+  - [func \(d \*UnthinkingAgent\) ListModels\(\) \(\[\]string, error\)](<#UnthinkingAgent.ListModels>)
+  - [func \(d \*UnthinkingAgent\) Name\(\) string](<#UnthinkingAgent.Name>)
+  - [func \(\*UnthinkingAgent\) PathAddition\(\) string](<#UnthinkingAgent.PathAddition>)
+  - [func \(d \*UnthinkingAgent\) Prompt\(task string, opts PromptOptions\) \(AgentResponse, error\)](<#UnthinkingAgent.Prompt>)
+  - [func \(d \*UnthinkingAgent\) SetDefaultModel\(model string\) error](<#UnthinkingAgent.SetDefaultModel>)
+  - [func \(c \*UnthinkingAgent\) Setup\(f \*w\_go.FeedbackStyle\) error](<#UnthinkingAgent.Setup>)
+  - [func \(d \*UnthinkingAgent\) Version\(\) \(string, error\)](<#UnthinkingAgent.Version>)
 
 
 ## Constants
@@ -141,16 +141,16 @@ const COPILOT = "copilot"
 const CURSOR = "cursor"
 ```
 
-<a name="DUMMY"></a>
-
-```go
-const DUMMY = "dummy"
-```
-
 <a name="OPENCODE"></a>
 
 ```go
 const OPENCODE = "opencode"
+```
+
+<a name="UNTHINKING"></a>
+
+```go
+const UNTHINKING = "unthinking"
 ```
 
 ## Variables
@@ -178,7 +178,7 @@ var WellKnownMcpServers = []*McpServer{
 ```
 
 <a name="AllAvailableAgents"></a>
-## func [AllAvailableAgents](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/common.go#L147>)
+## func [AllAvailableAgents](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/common.go#L146>)
 
 ```go
 func AllAvailableAgents() []string
@@ -187,7 +187,7 @@ func AllAvailableAgents() []string
 
 
 <a name="AllEnabledAgents"></a>
-## func [AllEnabledAgents](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/common.go#L135>)
+## func [AllEnabledAgents](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/common.go#L134>)
 
 ```go
 func AllEnabledAgents() []string
@@ -205,7 +205,7 @@ func AppendBinaryLocationToGithubPath(pathAddition string) error
 AppendBinaryLocationToGithubPath appends ConfiguredAgent.BinaryLocation as a line to the file named by GITHUB\_PATH when BinaryLocation is non\-empty and GITHUB\_PATH is set \(GitHub Actions\). A leading tilde in BinaryLocation is expanded with the current user's home directory so the path is usable on the runner PATH.
 
 <a name="DefaultAgent"></a>
-## func [DefaultAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/common.go#L127>)
+## func [DefaultAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/common.go#L126>)
 
 ```go
 func DefaultAgent() string
@@ -223,7 +223,7 @@ func ExpandBinaryLocationPath(loc string) (string, error)
 
 
 <a name="ShouldStreamAgentOutput"></a>
-## func [ShouldStreamAgentOutput](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L29>)
+## func [ShouldStreamAgentOutput](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L28>)
 
 ```go
 func ShouldStreamAgentOutput(style *w_go.FeedbackStyle) bool
@@ -256,10 +256,10 @@ type AgentCLIInfo struct {
 func GetAgentCLIInfo(registryKey string) (AgentCLIInfo, error)
 ```
 
-GetAgentCLIInfo returns descriptive metadata for a registered agent key \(e.g. "cursor", "dummy"\).
+GetAgentCLIInfo returns descriptive metadata for a registered agent key \(e.g. "cursor", "unthinking"\).
 
 <a name="AgentResponse"></a>
-## type [AgentResponse](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L103-L106>)
+## type [AgentResponse](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L102-L105>)
 
 When you run a "Prompt\(\)" you get back an AgentResponse, which contains the response string, and some statistics about the response \(duration, tokens, cost\).
 
@@ -271,7 +271,7 @@ type AgentResponse interface {
 ```
 
 <a name="AgentStatistics"></a>
-## type [AgentStatistics](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L109-L116>)
+## type [AgentStatistics](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L108-L115>)
 
 AgentStatistics contains information about the response, such as duration, number of tokens, and cost in USD.
 
@@ -287,7 +287,7 @@ type AgentStatistics interface {
 ```
 
 <a name="NewAgentStatistics"></a>
-### func [NewAgentStatistics](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/common.go#L49>)
+### func [NewAgentStatistics](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/common.go#L48>)
 
 ```go
 func NewAgentStatistics(duration time.Duration) AgentStatistics
@@ -296,7 +296,7 @@ func NewAgentStatistics(duration time.Duration) AgentStatistics
 NewAgentStatistics returns statistics for a completed agent run. Unknown fields \(tokens, cost\) use placeholder values until filled in.
 
 <a name="NewAgentStatisticsWith"></a>
-### func [NewAgentStatisticsWith](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/common.go#L63>)
+### func [NewAgentStatisticsWith](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/common.go#L62>)
 
 ```go
 func NewAgentStatisticsWith(duration time.Duration, inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens int, costUsd float64) AgentStatistics
@@ -305,7 +305,7 @@ func NewAgentStatisticsWith(duration time.Duration, inputTokens, outputTokens, c
 NewAgentStatisticsWith returns statistics with explicit token and cost values.
 
 <a name="AvailableAgent"></a>
-## type [AvailableAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L75-L83>)
+## type [AvailableAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L74-L82>)
 
 These structs describe the "agent supported" by this library. It doesn't mean it's installed, or ready to use. It's just metadata that tells you HOW to install the agent, essentially.
 
@@ -320,7 +320,7 @@ type AvailableAgent struct {
 ```
 
 <a name="Agent"></a>
-### func [Agent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/common.go#L131>)
+### func [Agent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/common.go#L130>)
 
 ```go
 func Agent(name string) AvailableAgent
@@ -329,7 +329,7 @@ func Agent(name string) AvailableAgent
 
 
 <a name="AvailableAgent.EnvVarDocs"></a>
-### func \(AvailableAgent\) [EnvVarDocs](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/common.go#L75>)
+### func \(AvailableAgent\) [EnvVarDocs](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/common.go#L74>)
 
 ```go
 func (ca AvailableAgent) EnvVarDocs() []EnvVarDoc
@@ -338,7 +338,7 @@ func (ca AvailableAgent) EnvVarDocs() []EnvVarDoc
 EnvVarDocs returns documented environment variables for \`gavel agent info\`.
 
 <a name="AvailableAgent.Notes"></a>
-### func \(AvailableAgent\) [Notes](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/common.go#L91>)
+### func \(AvailableAgent\) [Notes](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/common.go#L90>)
 
 ```go
 func (ca AvailableAgent) Notes() string
@@ -347,7 +347,7 @@ func (ca AvailableAgent) Notes() string
 Notes returns CLI help text for \`gavel agent info\` \(authentication and setup caveats\).
 
 <a name="AvailableAgent.Summary"></a>
-### func \(AvailableAgent\) [Summary](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/common.go#L83>)
+### func \(AvailableAgent\) [Summary](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/common.go#L82>)
 
 ```go
 func (ca AvailableAgent) Summary() string
@@ -356,7 +356,7 @@ func (ca AvailableAgent) Summary() string
 Summary returns the short CLI description for \`gavel agent info\`.
 
 <a name="ClaudeAgent"></a>
-## type [ClaudeAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/claude.go#L23-L26>)
+## type [ClaudeAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/claude.go#L22-L25>)
 
 
 
@@ -367,7 +367,7 @@ type ClaudeAgent struct {
 ```
 
 <a name="ClaudeAgent.AddMcpServer"></a>
-### func \(\*ClaudeAgent\) [AddMcpServer](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/claude.go#L176>)
+### func \(\*ClaudeAgent\) [AddMcpServer](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/claude.go#L175>)
 
 ```go
 func (c *ClaudeAgent) AddMcpServer(name string, server *McpServer) error
@@ -376,7 +376,7 @@ func (c *ClaudeAgent) AddMcpServer(name string, server *McpServer) error
 
 
 <a name="ClaudeAgent.ConfiguredAgent"></a>
-### func \(\*ClaudeAgent\) [ConfiguredAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/claude.go#L70>)
+### func \(\*ClaudeAgent\) [ConfiguredAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/claude.go#L69>)
 
 ```go
 func (c *ClaudeAgent) ConfiguredAgent() AvailableAgent
@@ -385,7 +385,7 @@ func (c *ClaudeAgent) ConfiguredAgent() AvailableAgent
 
 
 <a name="ClaudeAgent.GetDefaultModel"></a>
-### func \(\*ClaudeAgent\) [GetDefaultModel](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/claude.go#L246>)
+### func \(\*ClaudeAgent\) [GetDefaultModel](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/claude.go#L245>)
 
 ```go
 func (c *ClaudeAgent) GetDefaultModel() (string, error)
@@ -394,7 +394,7 @@ func (c *ClaudeAgent) GetDefaultModel() (string, error)
 
 
 <a name="ClaudeAgent.ListMcpServers"></a>
-### func \(\*ClaudeAgent\) [ListMcpServers](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/claude.go#L109>)
+### func \(\*ClaudeAgent\) [ListMcpServers](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/claude.go#L108>)
 
 ```go
 func (c *ClaudeAgent) ListMcpServers() ([]*McpServer, error)
@@ -403,7 +403,7 @@ func (c *ClaudeAgent) ListMcpServers() ([]*McpServer, error)
 
 
 <a name="ClaudeAgent.ListModels"></a>
-### func \(\*ClaudeAgent\) [ListModels](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/claude.go#L242>)
+### func \(\*ClaudeAgent\) [ListModels](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/claude.go#L241>)
 
 ```go
 func (c *ClaudeAgent) ListModels() ([]string, error)
@@ -412,7 +412,7 @@ func (c *ClaudeAgent) ListModels() ([]string, error)
 
 
 <a name="ClaudeAgent.Name"></a>
-### func \(\*ClaudeAgent\) [Name](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/claude.go#L79>)
+### func \(\*ClaudeAgent\) [Name](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/claude.go#L78>)
 
 ```go
 func (c *ClaudeAgent) Name() string
@@ -421,7 +421,7 @@ func (c *ClaudeAgent) Name() string
 
 
 <a name="ClaudeAgent.PathAddition"></a>
-### func \(\*ClaudeAgent\) [PathAddition](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/claude.go#L87>)
+### func \(\*ClaudeAgent\) [PathAddition](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/claude.go#L86>)
 
 ```go
 func (*ClaudeAgent) PathAddition() string
@@ -430,7 +430,7 @@ func (*ClaudeAgent) PathAddition() string
 
 
 <a name="ClaudeAgent.Prompt"></a>
-### func \(\*ClaudeAgent\) [Prompt](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/claude.go#L74>)
+### func \(\*ClaudeAgent\) [Prompt](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/claude.go#L73>)
 
 ```go
 func (c *ClaudeAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, error)
@@ -439,7 +439,7 @@ func (c *ClaudeAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, 
 
 
 <a name="ClaudeAgent.SetDefaultModel"></a>
-### func \(\*ClaudeAgent\) [SetDefaultModel](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/claude.go#L250>)
+### func \(\*ClaudeAgent\) [SetDefaultModel](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/claude.go#L249>)
 
 ```go
 func (c *ClaudeAgent) SetDefaultModel(model string) error
@@ -448,7 +448,7 @@ func (c *ClaudeAgent) SetDefaultModel(model string) error
 
 
 <a name="ClaudeAgent.Setup"></a>
-### func \(\*ClaudeAgent\) [Setup](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/claude.go#L83>)
+### func \(\*ClaudeAgent\) [Setup](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/claude.go#L82>)
 
 ```go
 func (c *ClaudeAgent) Setup(f *w_go.FeedbackStyle) error
@@ -457,7 +457,7 @@ func (c *ClaudeAgent) Setup(f *w_go.FeedbackStyle) error
 
 
 <a name="ClaudeAgent.Version"></a>
-### func \(\*ClaudeAgent\) [Version](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/claude.go#L91>)
+### func \(\*ClaudeAgent\) [Version](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/claude.go#L90>)
 
 ```go
 func (c *ClaudeAgent) Version() (string, error)
@@ -466,7 +466,7 @@ func (c *ClaudeAgent) Version() (string, error)
 
 
 <a name="CodexAgent"></a>
-## type [CodexAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/codex.go#L24-L27>)
+## type [CodexAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/codex.go#L23-L26>)
 
 
 
@@ -477,7 +477,7 @@ type CodexAgent struct {
 ```
 
 <a name="CodexAgent.AddMcpServer"></a>
-### func \(\*CodexAgent\) [AddMcpServer](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/codex.go#L152>)
+### func \(\*CodexAgent\) [AddMcpServer](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/codex.go#L151>)
 
 ```go
 func (c *CodexAgent) AddMcpServer(name string, server *McpServer) error
@@ -486,7 +486,7 @@ func (c *CodexAgent) AddMcpServer(name string, server *McpServer) error
 
 
 <a name="CodexAgent.ConfiguredAgent"></a>
-### func \(\*CodexAgent\) [ConfiguredAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/codex.go#L40>)
+### func \(\*CodexAgent\) [ConfiguredAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/codex.go#L39>)
 
 ```go
 func (c *CodexAgent) ConfiguredAgent() AvailableAgent
@@ -495,7 +495,7 @@ func (c *CodexAgent) ConfiguredAgent() AvailableAgent
 
 
 <a name="CodexAgent.GetDefaultModel"></a>
-### func \(\*CodexAgent\) [GetDefaultModel](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/codex.go#L224>)
+### func \(\*CodexAgent\) [GetDefaultModel](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/codex.go#L223>)
 
 ```go
 func (c *CodexAgent) GetDefaultModel() (string, error)
@@ -504,7 +504,7 @@ func (c *CodexAgent) GetDefaultModel() (string, error)
 
 
 <a name="CodexAgent.ListMcpServers"></a>
-### func \(\*CodexAgent\) [ListMcpServers](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/codex.go#L89>)
+### func \(\*CodexAgent\) [ListMcpServers](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/codex.go#L88>)
 
 ```go
 func (c *CodexAgent) ListMcpServers() ([]*McpServer, error)
@@ -513,7 +513,7 @@ func (c *CodexAgent) ListMcpServers() ([]*McpServer, error)
 
 
 <a name="CodexAgent.ListModels"></a>
-### func \(\*CodexAgent\) [ListModels](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/codex.go#L220>)
+### func \(\*CodexAgent\) [ListModels](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/codex.go#L219>)
 
 ```go
 func (c *CodexAgent) ListModels() ([]string, error)
@@ -522,7 +522,7 @@ func (c *CodexAgent) ListModels() ([]string, error)
 
 
 <a name="CodexAgent.Name"></a>
-### func \(\*CodexAgent\) [Name](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/codex.go#L64>)
+### func \(\*CodexAgent\) [Name](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/codex.go#L63>)
 
 ```go
 func (c *CodexAgent) Name() string
@@ -531,7 +531,7 @@ func (c *CodexAgent) Name() string
 
 
 <a name="CodexAgent.PathAddition"></a>
-### func \(\*CodexAgent\) [PathAddition](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/codex.go#L72>)
+### func \(\*CodexAgent\) [PathAddition](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/codex.go#L71>)
 
 ```go
 func (*CodexAgent) PathAddition() string
@@ -540,7 +540,7 @@ func (*CodexAgent) PathAddition() string
 
 
 <a name="CodexAgent.Prompt"></a>
-### func \(\*CodexAgent\) [Prompt](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/codex.go#L44>)
+### func \(\*CodexAgent\) [Prompt](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/codex.go#L43>)
 
 ```go
 func (c *CodexAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, error)
@@ -549,7 +549,7 @@ func (c *CodexAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, e
 
 
 <a name="CodexAgent.SetDefaultModel"></a>
-### func \(\*CodexAgent\) [SetDefaultModel](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/codex.go#L228>)
+### func \(\*CodexAgent\) [SetDefaultModel](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/codex.go#L227>)
 
 ```go
 func (c *CodexAgent) SetDefaultModel(model string) error
@@ -558,7 +558,7 @@ func (c *CodexAgent) SetDefaultModel(model string) error
 
 
 <a name="CodexAgent.Setup"></a>
-### func \(\*CodexAgent\) [Setup](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/codex.go#L68>)
+### func \(\*CodexAgent\) [Setup](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/codex.go#L67>)
 
 ```go
 func (c *CodexAgent) Setup(f *w_go.FeedbackStyle) error
@@ -567,7 +567,7 @@ func (c *CodexAgent) Setup(f *w_go.FeedbackStyle) error
 
 
 <a name="CodexAgent.Version"></a>
-### func \(\*CodexAgent\) [Version](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/codex.go#L76>)
+### func \(\*CodexAgent\) [Version](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/codex.go#L75>)
 
 ```go
 func (c *CodexAgent) Version() (string, error)
@@ -576,7 +576,7 @@ func (c *CodexAgent) Version() (string, error)
 
 
 <a name="CopilotAgent"></a>
-## type [CopilotAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/copilot.go#L25-L28>)
+## type [CopilotAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/copilot.go#L24-L27>)
 
 
 
@@ -587,7 +587,7 @@ type CopilotAgent struct {
 ```
 
 <a name="CopilotAgent.AddMcpServer"></a>
-### func \(\*CopilotAgent\) [AddMcpServer](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/copilot.go#L225>)
+### func \(\*CopilotAgent\) [AddMcpServer](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/copilot.go#L224>)
 
 ```go
 func (c *CopilotAgent) AddMcpServer(name string, server *McpServer) error
@@ -596,7 +596,7 @@ func (c *CopilotAgent) AddMcpServer(name string, server *McpServer) error
 
 
 <a name="CopilotAgent.ConfiguredAgent"></a>
-### func \(\*CopilotAgent\) [ConfiguredAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/copilot.go#L72>)
+### func \(\*CopilotAgent\) [ConfiguredAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/copilot.go#L71>)
 
 ```go
 func (c *CopilotAgent) ConfiguredAgent() AvailableAgent
@@ -605,7 +605,7 @@ func (c *CopilotAgent) ConfiguredAgent() AvailableAgent
 
 
 <a name="CopilotAgent.GetDefaultModel"></a>
-### func \(\*CopilotAgent\) [GetDefaultModel](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/copilot.go#L285>)
+### func \(\*CopilotAgent\) [GetDefaultModel](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/copilot.go#L284>)
 
 ```go
 func (c *CopilotAgent) GetDefaultModel() (string, error)
@@ -614,7 +614,7 @@ func (c *CopilotAgent) GetDefaultModel() (string, error)
 
 
 <a name="CopilotAgent.ListMcpServers"></a>
-### func \(\*CopilotAgent\) [ListMcpServers](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/copilot.go#L189>)
+### func \(\*CopilotAgent\) [ListMcpServers](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/copilot.go#L188>)
 
 ```go
 func (c *CopilotAgent) ListMcpServers() ([]*McpServer, error)
@@ -623,7 +623,7 @@ func (c *CopilotAgent) ListMcpServers() ([]*McpServer, error)
 
 
 <a name="CopilotAgent.ListModels"></a>
-### func \(\*CopilotAgent\) [ListModels](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/copilot.go#L281>)
+### func \(\*CopilotAgent\) [ListModels](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/copilot.go#L280>)
 
 ```go
 func (c *CopilotAgent) ListModels() ([]string, error)
@@ -632,7 +632,7 @@ func (c *CopilotAgent) ListModels() ([]string, error)
 
 
 <a name="CopilotAgent.Name"></a>
-### func \(\*CopilotAgent\) [Name](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/copilot.go#L163>)
+### func \(\*CopilotAgent\) [Name](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/copilot.go#L162>)
 
 ```go
 func (c *CopilotAgent) Name() string
@@ -641,7 +641,7 @@ func (c *CopilotAgent) Name() string
 
 
 <a name="CopilotAgent.PathAddition"></a>
-### func \(\*CopilotAgent\) [PathAddition](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/copilot.go#L159>)
+### func \(\*CopilotAgent\) [PathAddition](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/copilot.go#L158>)
 
 ```go
 func (*CopilotAgent) PathAddition() string
@@ -650,7 +650,7 @@ func (*CopilotAgent) PathAddition() string
 
 
 <a name="CopilotAgent.Prompt"></a>
-### func \(\*CopilotAgent\) [Prompt](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/copilot.go#L133>)
+### func \(\*CopilotAgent\) [Prompt](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/copilot.go#L132>)
 
 ```go
 func (c *CopilotAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, error)
@@ -659,7 +659,7 @@ func (c *CopilotAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse,
 
 
 <a name="CopilotAgent.SetDefaultModel"></a>
-### func \(\*CopilotAgent\) [SetDefaultModel](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/copilot.go#L289>)
+### func \(\*CopilotAgent\) [SetDefaultModel](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/copilot.go#L288>)
 
 ```go
 func (c *CopilotAgent) SetDefaultModel(model string) error
@@ -668,7 +668,7 @@ func (c *CopilotAgent) SetDefaultModel(model string) error
 
 
 <a name="CopilotAgent.Setup"></a>
-### func \(\*CopilotAgent\) [Setup](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/copilot.go#L155>)
+### func \(\*CopilotAgent\) [Setup](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/copilot.go#L154>)
 
 ```go
 func (c *CopilotAgent) Setup(f *w_go.FeedbackStyle) error
@@ -677,7 +677,7 @@ func (c *CopilotAgent) Setup(f *w_go.FeedbackStyle) error
 
 
 <a name="CopilotAgent.Version"></a>
-### func \(\*CopilotAgent\) [Version](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/copilot.go#L147>)
+### func \(\*CopilotAgent\) [Version](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/copilot.go#L146>)
 
 ```go
 func (c *CopilotAgent) Version() (string, error)
@@ -686,7 +686,7 @@ func (c *CopilotAgent) Version() (string, error)
 
 
 <a name="CursorAgent"></a>
-## type [CursorAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/cursor.go#L26-L29>)
+## type [CursorAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/cursor.go#L25-L28>)
 
 
 
@@ -697,7 +697,7 @@ type CursorAgent struct {
 ```
 
 <a name="CursorAgent.AddMcpServer"></a>
-### func \(\*CursorAgent\) [AddMcpServer](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/cursor.go#L163>)
+### func \(\*CursorAgent\) [AddMcpServer](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/cursor.go#L162>)
 
 ```go
 func (c *CursorAgent) AddMcpServer(name string, server *McpServer) error
@@ -706,7 +706,7 @@ func (c *CursorAgent) AddMcpServer(name string, server *McpServer) error
 
 
 <a name="CursorAgent.ConfiguredAgent"></a>
-### func \(\*CursorAgent\) [ConfiguredAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/cursor.go#L42>)
+### func \(\*CursorAgent\) [ConfiguredAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/cursor.go#L41>)
 
 ```go
 func (c *CursorAgent) ConfiguredAgent() AvailableAgent
@@ -715,7 +715,7 @@ func (c *CursorAgent) ConfiguredAgent() AvailableAgent
 
 
 <a name="CursorAgent.GetDefaultModel"></a>
-### func \(\*CursorAgent\) [GetDefaultModel](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/cursor.go#L217>)
+### func \(\*CursorAgent\) [GetDefaultModel](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/cursor.go#L216>)
 
 ```go
 func (c *CursorAgent) GetDefaultModel() (string, error)
@@ -724,7 +724,7 @@ func (c *CursorAgent) GetDefaultModel() (string, error)
 
 
 <a name="CursorAgent.ListMcpServers"></a>
-### func \(\*CursorAgent\) [ListMcpServers](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/cursor.go#L129>)
+### func \(\*CursorAgent\) [ListMcpServers](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/cursor.go#L128>)
 
 ```go
 func (c *CursorAgent) ListMcpServers() ([]*McpServer, error)
@@ -733,7 +733,7 @@ func (c *CursorAgent) ListMcpServers() ([]*McpServer, error)
 
 
 <a name="CursorAgent.ListModels"></a>
-### func \(\*CursorAgent\) [ListModels](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/cursor.go#L213>)
+### func \(\*CursorAgent\) [ListModels](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/cursor.go#L212>)
 
 ```go
 func (c *CursorAgent) ListModels() ([]string, error)
@@ -742,7 +742,7 @@ func (c *CursorAgent) ListModels() ([]string, error)
 
 
 <a name="CursorAgent.Name"></a>
-### func \(\*CursorAgent\) [Name](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/cursor.go#L97>)
+### func \(\*CursorAgent\) [Name](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/cursor.go#L96>)
 
 ```go
 func (c *CursorAgent) Name() string
@@ -751,7 +751,7 @@ func (c *CursorAgent) Name() string
 
 
 <a name="CursorAgent.PathAddition"></a>
-### func \(\*CursorAgent\) [PathAddition](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/cursor.go#L101>)
+### func \(\*CursorAgent\) [PathAddition](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/cursor.go#L100>)
 
 ```go
 func (*CursorAgent) PathAddition() string
@@ -760,7 +760,7 @@ func (*CursorAgent) PathAddition() string
 
 
 <a name="CursorAgent.Prompt"></a>
-### func \(\*CursorAgent\) [Prompt](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/cursor.go#L67>)
+### func \(\*CursorAgent\) [Prompt](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/cursor.go#L66>)
 
 ```go
 func (c *CursorAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, error)
@@ -769,7 +769,7 @@ func (c *CursorAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, 
 
 
 <a name="CursorAgent.SetDefaultModel"></a>
-### func \(\*CursorAgent\) [SetDefaultModel](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/cursor.go#L221>)
+### func \(\*CursorAgent\) [SetDefaultModel](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/cursor.go#L220>)
 
 ```go
 func (c *CursorAgent) SetDefaultModel(model string) error
@@ -778,7 +778,7 @@ func (c *CursorAgent) SetDefaultModel(model string) error
 
 
 <a name="CursorAgent.Setup"></a>
-### func \(\*CursorAgent\) [Setup](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/cursor.go#L105>)
+### func \(\*CursorAgent\) [Setup](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/cursor.go#L104>)
 
 ```go
 func (c *CursorAgent) Setup(f *w_go.FeedbackStyle) error
@@ -787,120 +787,10 @@ func (c *CursorAgent) Setup(f *w_go.FeedbackStyle) error
 
 
 <a name="CursorAgent.Version"></a>
-### func \(\*CursorAgent\) [Version](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/cursor.go#L109>)
+### func \(\*CursorAgent\) [Version](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/cursor.go#L108>)
 
 ```go
 func (c *CursorAgent) Version() (string, error)
-```
-
-
-
-<a name="DummyAgent"></a>
-## type [DummyAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/dummy.go#L20-L23>)
-
-
-
-```go
-type DummyAgent struct {
-    // contains filtered or unexported fields
-}
-```
-
-<a name="DummyAgent.AddMcpServer"></a>
-### func \(\*DummyAgent\) [AddMcpServer](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/dummy.go#L123>)
-
-```go
-func (d *DummyAgent) AddMcpServer(name string, server *McpServer) error
-```
-
-
-
-<a name="DummyAgent.ConfiguredAgent"></a>
-### func \(\*DummyAgent\) [ConfiguredAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/dummy.go#L36>)
-
-```go
-func (d *DummyAgent) ConfiguredAgent() AvailableAgent
-```
-
-
-
-<a name="DummyAgent.GetDefaultModel"></a>
-### func \(\*DummyAgent\) [GetDefaultModel](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/dummy.go#L176>)
-
-```go
-func (d *DummyAgent) GetDefaultModel() (string, error)
-```
-
-
-
-<a name="DummyAgent.ListMcpServers"></a>
-### func \(\*DummyAgent\) [ListMcpServers](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/dummy.go#L90>)
-
-```go
-func (d *DummyAgent) ListMcpServers() ([]*McpServer, error)
-```
-
-
-
-<a name="DummyAgent.ListModels"></a>
-### func \(\*DummyAgent\) [ListModels](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/dummy.go#L172>)
-
-```go
-func (d *DummyAgent) ListModels() ([]string, error)
-```
-
-
-
-<a name="DummyAgent.Name"></a>
-### func \(\*DummyAgent\) [Name](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/dummy.go#L53>)
-
-```go
-func (d *DummyAgent) Name() string
-```
-
-
-
-<a name="DummyAgent.PathAddition"></a>
-### func \(\*DummyAgent\) [PathAddition](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/dummy.go#L57>)
-
-```go
-func (*DummyAgent) PathAddition() string
-```
-
-
-
-<a name="DummyAgent.Prompt"></a>
-### func \(\*DummyAgent\) [Prompt](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/dummy.go#L40>)
-
-```go
-func (d *DummyAgent) Prompt(task string, opts PromptOptions) (AgentResponse, error)
-```
-
-
-
-<a name="DummyAgent.SetDefaultModel"></a>
-### func \(\*DummyAgent\) [SetDefaultModel](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/dummy.go#L180>)
-
-```go
-func (d *DummyAgent) SetDefaultModel(model string) error
-```
-
-
-
-<a name="DummyAgent.Setup"></a>
-### func \(\*DummyAgent\) [Setup](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/dummy.go#L65>)
-
-```go
-func (c *DummyAgent) Setup(f *w_go.FeedbackStyle) error
-```
-
-
-
-<a name="DummyAgent.Version"></a>
-### func \(\*DummyAgent\) [Version](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/dummy.go#L61>)
-
-```go
-func (d *DummyAgent) Version() (string, error)
 ```
 
 
@@ -922,7 +812,7 @@ type EnvVarDoc struct {
 ```
 
 <a name="HttpHeader"></a>
-## type [HttpHeader](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L140-L143>)
+## type [HttpHeader](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L139-L142>)
 
 Add on headers in case of HTTP type, ignored for STDIN type.
 
@@ -934,7 +824,7 @@ type HttpHeader struct {
 ```
 
 <a name="InstalledAgent"></a>
-## type [InstalledAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L87-L100>)
+## type [InstalledAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L86-L99>)
 
 Once you "install" the AvailableAgent, you get an InstalledAgent, which can be used to prompt and get responses. In order to get an InstalledAgent, you need to call the InstallationFunction of the AvailableAgent, which will do the installation and return the InstalledAgent.
 
@@ -956,7 +846,7 @@ type InstalledAgent interface {
 ```
 
 <a name="ActivateAgent"></a>
-### func [ActivateAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/common.go#L156>)
+### func [ActivateAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/common.go#L155>)
 
 ```go
 func ActivateAgent(name string) (InstalledAgent, error)
@@ -965,7 +855,7 @@ func ActivateAgent(name string) (InstalledAgent, error)
 
 
 <a name="McpServer"></a>
-## type [McpServer](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L131-L137>)
+## type [McpServer](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L130-L136>)
 
 McpServer represents an MCP \(Model Context Protocol\) server. Type is HTTP or STDIN. For HTTP, Url is set; for STDIN, Command is set. Name is the key in the agent's mcp config \(e.g. in Cursor's mcp.json\).
 
@@ -980,7 +870,7 @@ type McpServer struct {
 ```
 
 <a name="McpServerType"></a>
-## type [McpServerType](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L121>)
+## type [McpServerType](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L120>)
 
 Type is the type of the server.
 
@@ -998,7 +888,7 @@ const (
 ```
 
 <a name="OpenCodeAgent"></a>
-## type [OpenCodeAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/opencode.go#L23-L26>)
+## type [OpenCodeAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/opencode.go#L22-L25>)
 
 
 
@@ -1009,7 +899,7 @@ type OpenCodeAgent struct {
 ```
 
 <a name="OpenCodeAgent.AddMcpServer"></a>
-### func \(\*OpenCodeAgent\) [AddMcpServer](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/opencode.go#L251>)
+### func \(\*OpenCodeAgent\) [AddMcpServer](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/opencode.go#L250>)
 
 ```go
 func (c *OpenCodeAgent) AddMcpServer(name string, server *McpServer) error
@@ -1018,7 +908,7 @@ func (c *OpenCodeAgent) AddMcpServer(name string, server *McpServer) error
 
 
 <a name="OpenCodeAgent.ConfiguredAgent"></a>
-### func \(\*OpenCodeAgent\) [ConfiguredAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/opencode.go#L39>)
+### func \(\*OpenCodeAgent\) [ConfiguredAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/opencode.go#L38>)
 
 ```go
 func (c *OpenCodeAgent) ConfiguredAgent() AvailableAgent
@@ -1027,7 +917,7 @@ func (c *OpenCodeAgent) ConfiguredAgent() AvailableAgent
 
 
 <a name="OpenCodeAgent.GetDefaultModel"></a>
-### func \(\*OpenCodeAgent\) [GetDefaultModel](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/opencode.go#L326>)
+### func \(\*OpenCodeAgent\) [GetDefaultModel](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/opencode.go#L325>)
 
 ```go
 func (c *OpenCodeAgent) GetDefaultModel() (string, error)
@@ -1036,7 +926,7 @@ func (c *OpenCodeAgent) GetDefaultModel() (string, error)
 
 
 <a name="OpenCodeAgent.ListMcpServers"></a>
-### func \(\*OpenCodeAgent\) [ListMcpServers](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/opencode.go#L187>)
+### func \(\*OpenCodeAgent\) [ListMcpServers](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/opencode.go#L186>)
 
 ```go
 func (c *OpenCodeAgent) ListMcpServers() ([]*McpServer, error)
@@ -1045,7 +935,7 @@ func (c *OpenCodeAgent) ListMcpServers() ([]*McpServer, error)
 
 
 <a name="OpenCodeAgent.ListModels"></a>
-### func \(\*OpenCodeAgent\) [ListModels](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/opencode.go#L322>)
+### func \(\*OpenCodeAgent\) [ListModels](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/opencode.go#L321>)
 
 ```go
 func (c *OpenCodeAgent) ListModels() ([]string, error)
@@ -1054,7 +944,7 @@ func (c *OpenCodeAgent) ListModels() ([]string, error)
 
 
 <a name="OpenCodeAgent.Name"></a>
-### func \(\*OpenCodeAgent\) [Name](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/opencode.go#L72>)
+### func \(\*OpenCodeAgent\) [Name](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/opencode.go#L71>)
 
 ```go
 func (c *OpenCodeAgent) Name() string
@@ -1063,7 +953,7 @@ func (c *OpenCodeAgent) Name() string
 
 
 <a name="OpenCodeAgent.PathAddition"></a>
-### func \(\*OpenCodeAgent\) [PathAddition](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/opencode.go#L68>)
+### func \(\*OpenCodeAgent\) [PathAddition](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/opencode.go#L67>)
 
 ```go
 func (*OpenCodeAgent) PathAddition() string
@@ -1072,7 +962,7 @@ func (*OpenCodeAgent) PathAddition() string
 
 
 <a name="OpenCodeAgent.Prompt"></a>
-### func \(\*OpenCodeAgent\) [Prompt](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/opencode.go#L43>)
+### func \(\*OpenCodeAgent\) [Prompt](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/opencode.go#L42>)
 
 ```go
 func (c *OpenCodeAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse, error)
@@ -1081,7 +971,7 @@ func (c *OpenCodeAgent) Prompt(prompt string, opts PromptOptions) (AgentResponse
 
 
 <a name="OpenCodeAgent.SetDefaultModel"></a>
-### func \(\*OpenCodeAgent\) [SetDefaultModel](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/opencode.go#L330>)
+### func \(\*OpenCodeAgent\) [SetDefaultModel](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/opencode.go#L329>)
 
 ```go
 func (c *OpenCodeAgent) SetDefaultModel(model string) error
@@ -1090,7 +980,7 @@ func (c *OpenCodeAgent) SetDefaultModel(model string) error
 
 
 <a name="OpenCodeAgent.Setup"></a>
-### func \(\*OpenCodeAgent\) [Setup](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/opencode.go#L76>)
+### func \(\*OpenCodeAgent\) [Setup](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/opencode.go#L75>)
 
 ```go
 func (c *OpenCodeAgent) Setup(f *w_go.FeedbackStyle) error
@@ -1099,7 +989,7 @@ func (c *OpenCodeAgent) Setup(f *w_go.FeedbackStyle) error
 
 
 <a name="OpenCodeAgent.Version"></a>
-### func \(\*OpenCodeAgent\) [Version](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/opencode.go#L166>)
+### func \(\*OpenCodeAgent\) [Version](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/opencode.go#L165>)
 
 ```go
 func (c *OpenCodeAgent) Version() (string, error)
@@ -1108,7 +998,7 @@ func (c *OpenCodeAgent) Version() (string, error)
 
 
 <a name="PromptOptions"></a>
-## type [PromptOptions](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L18-L26>)
+## type [PromptOptions](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L17-L25>)
 
 PromptOptions configures InstalledAgent.Prompt: working directory, whether to continue a prior backend session when supported, an optional explicit session/chat id, an optional share/export path for agents that support transcript export, and feedback style \(may be nil\). When SessionID is non\-empty, backends that support it resume or attach to that session \(and take precedence over ContinueSession alone\).
 
@@ -1125,7 +1015,7 @@ type PromptOptions struct {
 ```
 
 <a name="NewPromptOptions"></a>
-### func [NewPromptOptions](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L34>)
+### func [NewPromptOptions](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L33>)
 
 ```go
 func NewPromptOptions(directory string, continueSession bool, sessionID string, style *w_go.FeedbackStyle) PromptOptions
@@ -1134,7 +1024,7 @@ func NewPromptOptions(directory string, continueSession bool, sessionID string, 
 NewPromptOptions builds PromptOptions with explicit fields \(use PromptOpts / PromptOptsInDir / etc. for common cases\).
 
 <a name="PromptOpts"></a>
-### func [PromptOpts](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L44>)
+### func [PromptOpts](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L43>)
 
 ```go
 func PromptOpts(style *w_go.FeedbackStyle) PromptOptions
@@ -1143,7 +1033,7 @@ func PromptOpts(style *w_go.FeedbackStyle) PromptOptions
 PromptOpts is a new session with no working\-directory override, only feedback style.
 
 <a name="PromptOptsContinue"></a>
-### func [PromptOptsContinue](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L54>)
+### func [PromptOptsContinue](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L53>)
 
 ```go
 func PromptOptsContinue(directory string, style *w_go.FeedbackStyle) PromptOptions
@@ -1152,7 +1042,7 @@ func PromptOptsContinue(directory string, style *w_go.FeedbackStyle) PromptOptio
 PromptOptsContinue continues the previous session with the given working directory.
 
 <a name="PromptOptsContinueHeadless"></a>
-### func [PromptOptsContinueHeadless](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L59>)
+### func [PromptOptsContinueHeadless](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L58>)
 
 ```go
 func PromptOptsContinueHeadless(style *w_go.FeedbackStyle) PromptOptions
@@ -1161,7 +1051,7 @@ func PromptOptsContinueHeadless(style *w_go.FeedbackStyle) PromptOptions
 PromptOptsContinueHeadless continues the previous session without changing working directory.
 
 <a name="PromptOptsInDir"></a>
-### func [PromptOptsInDir](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L49>)
+### func [PromptOptsInDir](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L48>)
 
 ```go
 func PromptOptsInDir(directory string, style *w_go.FeedbackStyle) PromptOptions
@@ -1170,7 +1060,7 @@ func PromptOptsInDir(directory string, style *w_go.FeedbackStyle) PromptOptions
 PromptOptsInDir is a new session rooted in directory.
 
 <a name="PromptOptsInDirWithSessionID"></a>
-### func [PromptOptsInDirWithSessionID](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L69>)
+### func [PromptOptsInDirWithSessionID](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L68>)
 
 ```go
 func PromptOptsInDirWithSessionID(directory, sessionID string, style *w_go.FeedbackStyle) PromptOptions
@@ -1179,12 +1069,122 @@ func PromptOptsInDirWithSessionID(directory, sessionID string, style *w_go.Feedb
 PromptOptsInDirWithSessionID sets working directory and explicit session id for backends that support both.
 
 <a name="PromptOptsWithSessionID"></a>
-### func [PromptOptsWithSessionID](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L64>)
+### func [PromptOptsWithSessionID](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/object_model.go#L63>)
 
 ```go
 func PromptOptsWithSessionID(sessionID string, style *w_go.FeedbackStyle) PromptOptions
 ```
 
 PromptOptsWithSessionID resumes or targets the given backend session id \(empty working directory\).
+
+<a name="UnthinkingAgent"></a>
+## type [UnthinkingAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/unthinking.go#L21-L24>)
+
+UnthinkingAgent is a test endpoint for cases where no LLM is present. It returns canned responses without calling an external CLI or model.
+
+```go
+type UnthinkingAgent struct {
+    // contains filtered or unexported fields
+}
+```
+
+<a name="UnthinkingAgent.AddMcpServer"></a>
+### func \(\*UnthinkingAgent\) [AddMcpServer](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/unthinking.go#L124>)
+
+```go
+func (d *UnthinkingAgent) AddMcpServer(name string, server *McpServer) error
+```
+
+
+
+<a name="UnthinkingAgent.ConfiguredAgent"></a>
+### func \(\*UnthinkingAgent\) [ConfiguredAgent](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/unthinking.go#L37>)
+
+```go
+func (d *UnthinkingAgent) ConfiguredAgent() AvailableAgent
+```
+
+
+
+<a name="UnthinkingAgent.GetDefaultModel"></a>
+### func \(\*UnthinkingAgent\) [GetDefaultModel](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/unthinking.go#L177>)
+
+```go
+func (d *UnthinkingAgent) GetDefaultModel() (string, error)
+```
+
+
+
+<a name="UnthinkingAgent.ListMcpServers"></a>
+### func \(\*UnthinkingAgent\) [ListMcpServers](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/unthinking.go#L91>)
+
+```go
+func (d *UnthinkingAgent) ListMcpServers() ([]*McpServer, error)
+```
+
+
+
+<a name="UnthinkingAgent.ListModels"></a>
+### func \(\*UnthinkingAgent\) [ListModels](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/unthinking.go#L173>)
+
+```go
+func (d *UnthinkingAgent) ListModels() ([]string, error)
+```
+
+
+
+<a name="UnthinkingAgent.Name"></a>
+### func \(\*UnthinkingAgent\) [Name](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/unthinking.go#L54>)
+
+```go
+func (d *UnthinkingAgent) Name() string
+```
+
+
+
+<a name="UnthinkingAgent.PathAddition"></a>
+### func \(\*UnthinkingAgent\) [PathAddition](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/unthinking.go#L58>)
+
+```go
+func (*UnthinkingAgent) PathAddition() string
+```
+
+
+
+<a name="UnthinkingAgent.Prompt"></a>
+### func \(\*UnthinkingAgent\) [Prompt](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/unthinking.go#L41>)
+
+```go
+func (d *UnthinkingAgent) Prompt(task string, opts PromptOptions) (AgentResponse, error)
+```
+
+
+
+<a name="UnthinkingAgent.SetDefaultModel"></a>
+### func \(\*UnthinkingAgent\) [SetDefaultModel](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/unthinking.go#L181>)
+
+```go
+func (d *UnthinkingAgent) SetDefaultModel(model string) error
+```
+
+
+
+<a name="UnthinkingAgent.Setup"></a>
+### func \(\*UnthinkingAgent\) [Setup](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/unthinking.go#L66>)
+
+```go
+func (c *UnthinkingAgent) Setup(f *w_go.FeedbackStyle) error
+```
+
+
+
+<a name="UnthinkingAgent.Version"></a>
+### func \(\*UnthinkingAgent\) [Version](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_agent/unthinking.go#L62>)
+
+```go
+func (d *UnthinkingAgent) Version() (string, error)
+```
+
+
 
 Generated by [gomarkdoc](<https://github.com/princjef/gomarkdoc>)

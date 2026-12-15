@@ -15,10 +15,10 @@ Package ai\_marketplace reads ai\-package.json and syncs Agent Plugin marketplac
 - [func AlignPluginName\(manifestPath, dirName string\) error](<#AlignPluginName>)
 - [func Find\(start string\) \(string, error\)](<#Find>)
 - [func Resolve\(explicit, start string\) \(string, error\)](<#Resolve>)
-- [func SyncAll\(file File, out io.Writer\) error](<#SyncAll>)
+- [func SyncAll\(file File, out io.Writer, opts ...SyncOptions\) error](<#SyncAll>)
 - [func SyncOne\(file File, plugin Plugin, out io.Writer, mu \*sync.Mutex\) error](<#SyncOne>)
-- [func SyncPlugin\(file File, x string, out io.Writer\) error](<#SyncPlugin>)
-- [func SyncTest\(file File, out io.Writer\) error](<#SyncTest>)
+- [func SyncPlugin\(file File, x string, out io.Writer, opts ...SyncOptions\) error](<#SyncPlugin>)
+- [func SyncTest\(file File, out io.Writer, opts ...SyncOptions\) error](<#SyncTest>)
 - [func ValidateCursorMarketplaceLogos\(file File\) error](<#ValidateCursorMarketplaceLogos>)
 - [type File](<#File>)
   - [func Load\(path string\) \(File, error\)](<#Load>)
@@ -27,6 +27,7 @@ Package ai\_marketplace reads ai\-package.json and syncs Agent Plugin marketplac
 - [type Plugin](<#Plugin>)
   - [func PublishedPlugins\(file File\) \[\]Plugin](<#PublishedPlugins>)
   - [func \(p Plugin\) IsPublished\(\) bool](<#Plugin.IsPublished>)
+- [type SyncOptions](<#SyncOptions>)
 
 
 ## Variables
@@ -44,7 +45,7 @@ var NoEmoji bool
 ```
 
 <a name="AgentPluginCopy"></a>
-## func [AgentPluginCopy](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_marketplace/plugin_copy.go#L29>)
+## func [AgentPluginCopy](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_marketplace/plugin_copy.go#L49>)
 
 ```go
 func AgentPluginCopy(src, dst string) error
@@ -57,7 +58,7 @@ It copies plugin.json, mcp.json when that file is present, each immediate skills
 Managed destination content is mirrored: each copied skill directory and managed runtime or extension directory is replaced, obsolete skill and managed directories no longer present in src are removed from dst, and mcp.json is removed from dst when src no longer has that file. Unmanaged files already at dst \(for example README.md\) are left alone.
 
 <a name="AlignPluginName"></a>
-## func [AlignPluginName](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_marketplace/plugin_copy.go#L167>)
+## func [AlignPluginName](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_marketplace/plugin_copy.go#L256>)
 
 ```go
 func AlignPluginName(manifestPath, dirName string) error
@@ -84,37 +85,37 @@ func Resolve(explicit, start string) (string, error)
 Resolve returns the path to ai\-package.json. When explicit is non\-empty, it may name the file or a directory that contains ai\-package.json. Otherwise Find walks up from start.
 
 <a name="SyncAll"></a>
-## func [SyncAll](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_marketplace/sync.go#L235>)
+## func [SyncAll](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_marketplace/sync.go#L258>)
 
 ```go
-func SyncAll(file File, out io.Writer) error
+func SyncAll(file File, out io.Writer, opts ...SyncOptions) error
 ```
 
 SyncAll runs SyncOne for every published plugin, each in its own goroutine. Unpublished plugins are left alone on disk. When every copy succeeds, each marketplace catalog is fully rewritten from the ai\-package.json envelope and the published plugins that have a usable destination copy.
 
 <a name="SyncOne"></a>
-## func [SyncOne](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_marketplace/sync.go#L539>)
+## func [SyncOne](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_marketplace/sync.go#L587>)
 
 ```go
 func SyncOne(file File, plugin Plugin, out io.Writer, mu *sync.Mutex) error
 ```
 
-SyncOne syncs a single plugin entry.
+SyncOne syncs a single plugin entry from its default branch.
 
 <a name="SyncPlugin"></a>
-## func [SyncPlugin](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_marketplace/sync.go#L492>)
+## func [SyncPlugin](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_marketplace/sync.go#L536>)
 
 ```go
-func SyncPlugin(file File, x string, out io.Writer) error
+func SyncPlugin(file File, x string, out io.Writer, opts ...SyncOptions) error
 ```
 
 SyncPlugin syncs the one plugin whose name or alias is x. When the copy succeeds \(or the plugin is unpublished\), every marketplace catalog is fully rewritten from the ai\-package.json envelope and all published plugins with a usable destination copy.
 
 <a name="SyncTest"></a>
-## func [SyncTest](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_marketplace/sync.go#L265>)
+## func [SyncTest](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_marketplace/sync.go#L292>)
 
 ```go
-func SyncTest(file File, out io.Writer) error
+func SyncTest(file File, out io.Writer, opts ...SyncOptions) error
 ```
 
 SyncTest reports whether SyncAll would modify this repository. It does not write plugin files or marketplace catalogs. When nothing would change, it prints "Everything is synchronized." Otherwise it prints the differences and returns ErrNotSynchronized.
@@ -216,5 +217,18 @@ func (p Plugin) IsPublished() bool
 ```
 
 IsPublished reports whether the plugin is included in marketplaces and validate \-\-all. Missing published defaults to true.
+
+<a name="SyncOptions"></a>
+## type [SyncOptions](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_marketplace/sync.go#L232-L236>)
+
+SyncOptions changes how remote plugin sources are fetched.
+
+```go
+type SyncOptions struct {
+    // Branch is a Git branch or tag cloned from remote sources. It does not
+    // apply to local-path sources or to plugins whose source is "here".
+    Branch string
+}
+```
 
 Generated by [gomarkdoc](<https://github.com/princjef/gomarkdoc>)

@@ -51,7 +51,7 @@ func TestSyncHereAndCopy(t *testing.T) {
 	if err := SyncPlugin(file, "loc", &out); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out.String(), "This plugin root source is right here. Nothing to do!") {
+	if !strings.Contains(out.String(), "Plugin root source is local; no remote sync required.") {
 		t.Fatalf("output=%s", out.String())
 	}
 
@@ -93,7 +93,7 @@ func TestSyncAllRunsEveryPlugin(t *testing.T) {
 	if err := SyncAll(file, &out); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Count(out.String(), "Nothing to do!") != 2 {
+	if strings.Count(out.String(), "Plugin root source is local; no remote sync required.") != 2 {
 		t.Fatalf("output=%s", out.String())
 	}
 }
@@ -188,7 +188,7 @@ func TestSyncMissingSourceWarnsWithoutFailing(t *testing.T) {
 		t.Fatalf("err=%v output=%s", err, out.String())
 	}
 	text := out.String()
-	if !strings.Contains(text, "Nothing to do!") {
+	if !strings.Contains(text, "Plugin root source is local; no remote sync required.") {
 		t.Fatalf("output=%s", text)
 	}
 	warning := "⚠️ Warning: source \"missing-directory\" for copied-plugin is not accessible. The plugin was not copied."

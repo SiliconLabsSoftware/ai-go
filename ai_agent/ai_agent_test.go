@@ -23,9 +23,9 @@ func feedbackStyle() *w_go.FeedbackStyle {
 	return &w_go.FeedbackStyle{NoEmoji: true, Quiet: true}
 }
 
-func newDummyAgent() *DummyAgent {
-	ca := Agent(DUMMY)
-	return &DummyAgent{name: "Village idiot", agent: ca}
+func newUnthinkingAgent() *UnthinkingAgent {
+	ca := Agent(UNTHINKING)
+	return &UnthinkingAgent{name: "Unthinking", agent: ca}
 }
 
 func newCursorAgent() *CursorAgent {
@@ -115,18 +115,19 @@ func TestAppendBinaryLocationToGithubPath_appendsEachCall(t *testing.T) {
 }
 
 func TestDefaultAgent(t *testing.T) {
-	if got := DefaultAgent(); got != DUMMY {
-		t.Errorf("DefaultAgent() = %q, want %q", got, DUMMY)
+	if got := DefaultAgent(); got != UNTHINKING {
+		t.Errorf("DefaultAgent() = %q, want %q", got, UNTHINKING)
 	}
 }
 
 func TestAgentReturnsKnownAgents(t *testing.T) {
-	for _, name := range []string{CURSOR, COPILOT, CODEX, CLAUDE, OPENCODE, DUMMY} {
+	for _, name := range []string{CURSOR, COPILOT, CODEX, CLAUDE, OPENCODE, UNTHINKING} {
 		ca := Agent(name)
 		if ca.Name == "" {
 			t.Errorf("Agent(%q) returned empty Name", name)
 		}
-		if ca.DocumentationUrl == "" {
+		// Unthinking is a local test endpoint with no external documentation URL.
+		if name != UNTHINKING && ca.DocumentationUrl == "" {
 			t.Errorf("Agent(%q) returned empty Url", name)
 		}
 	}
@@ -154,7 +155,7 @@ func TestAllAvailableAgents(t *testing.T) {
 		}
 		seen[name] = true
 	}
-	for _, expected := range []string{CURSOR, COPILOT, CODEX, CLAUDE, OPENCODE, DUMMY} {
+	for _, expected := range []string{CURSOR, COPILOT, CODEX, CLAUDE, OPENCODE, UNTHINKING} {
 		if !seen[expected] {
 			t.Errorf("AllAvailableAgents() missing %q", expected)
 		}
@@ -282,15 +283,15 @@ func TestHttpHeadersRoundTrip(t *testing.T) {
 	}
 }
 
-func TestDummyAgentName(t *testing.T) {
-	d := newDummyAgent()
-	if d.Name() != "Village idiot" {
-		t.Errorf("Name() = %q, want %q", d.Name(), "Village idiot")
+func TestUnthinkingAgentName(t *testing.T) {
+	d := newUnthinkingAgent()
+	if d.Name() != "Unthinking" {
+		t.Errorf("Name() = %q, want %q", d.Name(), "Unthinking")
 	}
 }
 
-func TestDummyAgentVersion(t *testing.T) {
-	d := newDummyAgent()
+func TestUnthinkingAgentVersion(t *testing.T) {
+	d := newUnthinkingAgent()
 	v, err := d.Version()
 	if err != nil {
 		t.Fatalf("Version() error: %v", err)
@@ -300,24 +301,24 @@ func TestDummyAgentVersion(t *testing.T) {
 	}
 }
 
-func TestDummyAgentConfiguredAgent(t *testing.T) {
-	d := newDummyAgent()
+func TestUnthinkingAgentConfiguredAgent(t *testing.T) {
+	d := newUnthinkingAgent()
 	ca := d.ConfiguredAgent()
 	if ca.Name == "" {
 		t.Error("ConfiguredAgent().Name is empty")
 	}
 }
 
-func TestDummyAgentSetup(t *testing.T) {
-	d := newDummyAgent()
+func TestUnthinkingAgentSetup(t *testing.T) {
+	d := newUnthinkingAgent()
 	err := d.Setup(feedbackStyle())
 	if err != nil {
 		t.Fatalf("Setup() error: %v", err)
 	}
 }
 
-func TestDummyAgentAskQuestionScoring(t *testing.T) {
-	d := newDummyAgent()
+func TestUnthinkingAgentAskQuestionScoring(t *testing.T) {
+	d := newUnthinkingAgent()
 	ar, err := d.Prompt("Please start with a string 'FINAL SCORE:' and give a number", PromptOpts(feedbackStyle()))
 	if err != nil {
 		t.Fatalf("AskQuestion() error: %v", err)
@@ -328,8 +329,8 @@ func TestDummyAgentAskQuestionScoring(t *testing.T) {
 	}
 }
 
-func TestDummyAgentAskQuestionGeneral(t *testing.T) {
-	d := newDummyAgent()
+func TestUnthinkingAgentAskQuestionGeneral(t *testing.T) {
+	d := newUnthinkingAgent()
 	ar, err := d.Prompt("What is 2+2?", PromptOpts(feedbackStyle()))
 	if err != nil {
 		t.Fatalf("AskQuestion() error: %v", err)
@@ -340,8 +341,8 @@ func TestDummyAgentAskQuestionGeneral(t *testing.T) {
 	}
 }
 
-func TestDummyAgentRunTaskInADirectory(t *testing.T) {
-	d := newDummyAgent()
+func TestUnthinkingAgentRunTaskInADirectory(t *testing.T) {
+	d := newUnthinkingAgent()
 	ar, err := d.Prompt("do something", PromptOptsInDir("/tmp", feedbackStyle()))
 	if err != nil {
 		t.Fatalf("RunTaskInADirectory() error: %v", err)
@@ -352,20 +353,20 @@ func TestDummyAgentRunTaskInADirectory(t *testing.T) {
 	}
 }
 
-func TestDummyAgentMcpServerLifecycle(t *testing.T) {
+func TestUnthinkingAgentMcpServerLifecycle(t *testing.T) {
 	tmpDir := t.TempDir()
-	mcpPath := filepath.Join(tmpDir, "mcp.json")
+	mcpPath := filepath.Join(tmpDir, ".unthinking", "mcp.json")
 
 	origHome := os.Getenv("HOME")
 	t.Setenv("HOME", tmpDir)
 	defer os.Setenv("HOME", origHome)
 
-	viDir := filepath.Join(tmpDir, ".villageidiot")
+	viDir := filepath.Join(tmpDir, ".unthinking")
 	if err := os.MkdirAll(viDir, 0755); err != nil {
 		t.Fatal(err)
 	}
 
-	d := newDummyAgent()
+	d := newUnthinkingAgent()
 
 	servers, err := d.ListMcpServers()
 	if err != nil {
@@ -433,7 +434,7 @@ func TestDummyAgentMcpServerLifecycle(t *testing.T) {
 
 	data, err := os.ReadFile(mcpPath)
 	if err == nil {
-		var cfg villageIdiotMcpConfig
+		var cfg unthinkingMcpConfig
 		if err := json.Unmarshal(data, &cfg); err == nil {
 			if len(cfg.McpServers) != 2 {
 				t.Errorf("JSON file has %d servers, want 2", len(cfg.McpServers))
@@ -442,8 +443,8 @@ func TestDummyAgentMcpServerLifecycle(t *testing.T) {
 	}
 }
 
-func TestDummyAgentAddMcpServerEmptyName(t *testing.T) {
-	d := newDummyAgent()
+func TestUnthinkingAgentAddMcpServerEmptyName(t *testing.T) {
+	d := newUnthinkingAgent()
 	server := &McpServer{Name: "", Type: HTTP, Url: "https://example.com"}
 	err := d.AddMcpServer("", server)
 	if err == nil {
@@ -451,13 +452,13 @@ func TestDummyAgentAddMcpServerEmptyName(t *testing.T) {
 	}
 }
 
-func TestDummyAgentAddMcpServerUnsupportedType(t *testing.T) {
+func TestUnthinkingAgentAddMcpServerUnsupportedType(t *testing.T) {
 	tmpDir := t.TempDir()
 	t.Setenv("HOME", tmpDir)
-	viDir := filepath.Join(tmpDir, ".villageidiot")
+	viDir := filepath.Join(tmpDir, ".unthinking")
 	os.MkdirAll(viDir, 0755)
 
-	d := newDummyAgent()
+	d := newUnthinkingAgent()
 	server := &McpServer{Name: "bad", Type: McpServerType("websocket")}
 	err := d.AddMcpServer("bad", server)
 	if err == nil {
@@ -465,14 +466,14 @@ func TestDummyAgentAddMcpServerUnsupportedType(t *testing.T) {
 	}
 }
 
-func TestDummyAgentListMcpServersBadJSON(t *testing.T) {
+func TestUnthinkingAgentListMcpServersBadJSON(t *testing.T) {
 	tmpDir := t.TempDir()
 	t.Setenv("HOME", tmpDir)
-	viDir := filepath.Join(tmpDir, ".villageidiot")
+	viDir := filepath.Join(tmpDir, ".unthinking")
 	os.MkdirAll(viDir, 0755)
 	os.WriteFile(filepath.Join(viDir, "mcp.json"), []byte("{invalid json"), 0644)
 
-	d := newDummyAgent()
+	d := newUnthinkingAgent()
 	_, err := d.ListMcpServers()
 	if err == nil {
 		t.Error("expected error for invalid JSON")
@@ -1589,13 +1590,13 @@ func TestGetAgentCLIInfoOpenCodeEnvVars(t *testing.T) {
 	}
 }
 
-func TestGetAgentCLIInfoDummyNoEnvVars(t *testing.T) {
-	info, err := GetAgentCLIInfo(DUMMY)
+func TestGetAgentCLIInfoUnthinkingNoEnvVars(t *testing.T) {
+	info, err := GetAgentCLIInfo(UNTHINKING)
 	if err != nil {
-		t.Fatalf("GetAgentCLIInfo(dummy): %v", err)
+		t.Fatalf("GetAgentCLIInfo(unthinking): %v", err)
 	}
 	if len(info.EnvVars) != 0 {
-		t.Errorf("dummy agent should have no EnvVars in Gavel, got %d", len(info.EnvVars))
+		t.Errorf("unthinking agent should have no EnvVars in Gavel, got %d", len(info.EnvVars))
 	}
 }
 

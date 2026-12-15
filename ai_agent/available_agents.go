@@ -9,7 +9,7 @@ const COPILOT = "copilot"
 const CODEX = "codex"
 const CLAUDE = "claude"
 const OPENCODE = "opencode"
-const DUMMY = "dummy"
+const UNTHINKING = "unthinking"
 
 var agents = map[string]AvailableAgent{
 	CURSOR: {
@@ -42,7 +42,7 @@ var agents = map[string]AvailableAgent{
 	CLAUDE: {
 		Name:                 "Anthropic Claude CLI agent",
 		DocumentationUrl:     "https://code.claude.com/docs/en/cli-reference",
-		IsEnabled:            false, // IT is blocking this
+		IsEnabled:            false, // not enabled in this release
 		InstallationFunction: activateClaudeAgent,
 		envVarDocs:           claudeAgentEnvVarDocs,
 		summary:              claudeAgentSummary,
@@ -57,13 +57,13 @@ var agents = map[string]AvailableAgent{
 		summary:              opencodeAgentSummary,
 		notes:                opencodeAgentNotes,
 	},
-	DUMMY: {
-		Name:                 "Dummy agent, village idiot",
-		DocumentationUrl:     "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+	UNTHINKING: {
+		Name:                 "Unthinking test agent",
+		DocumentationUrl:     "",
 		IsEnabled:            true,
-		InstallationFunction: activateDummyAgent,
-		envVarDocs:           dummyAgentEnvVarDocs,
-		summary:              dummyAgentSummary,
-		notes:                dummyAgentNotes,
+		InstallationFunction: activateUnthinkingAgent,
+		envVarDocs:           unthinkingAgentEnvVarDocs,
+		summary:              unthinkingAgentSummary,
+		notes:                unthinkingAgentNotes,
 	},
 }

@@ -253,22 +253,16 @@ func (c *ClaudeAgent) SetDefaultModel(model string) error {
 func claudeAgentEnvVarDocs() []EnvVarDoc {
 	return []EnvVarDoc{
 		{
-			Name:        "SILABS_LITELLM_TOKEN",
-			Required:    false,
-			Description: "If set when auth.json is missing, `gavel agent setup` writes it into OpenCode auth.json (silabs-litellm API key). If unset, setup skips that step.",
-		},
-		{
 			Name:        "SILABS_LITELLM_SERVER",
 			Required:    false,
-			Description: "Together with SILABS_LITELLM_MODEL, used when ~/.config/opencode/opencode.json is missing to write a default LiteLLM/OpenAI-compatible provider block during setup.",
+			Description: "If set, Claude CLI invocations receive ANTHROPIC_BASE_URL set to this value (LiteLLM or other Anthropic-compatible proxy).",
 		},
 		{
-			Name:        "SILABS_LITELLM_MODEL",
+			Name:        "SILABS_LITELLM_TOKEN",
 			Required:    false,
-			Description: "Model id for that default provider block; both SILABS_LITELLM_SERVER and this must be set for the config file to be written. If either is unset, setup skips that step.",
+			Description: "If set, Claude CLI invocations receive ANTHROPIC_AUTH_TOKEN set to this value.",
 		},
 	}
-
 }
 
 func claudeAgentSummary() string {
@@ -276,7 +270,7 @@ func claudeAgentSummary() string {
 }
 
 func claudeAgentNotes() string {
-	return "Gavel does not read Claude-specific environment variables. MCP and CLI configuration use ~/.claude.json as implemented in this codebase."
+	return "MCP and CLI configuration use ~/.claude.json. Optional SILABS_LITELLM_SERVER / SILABS_LITELLM_TOKEN map to Anthropic CLI environment variables at runtime."
 }
 
 func activateClaudeAgent(ca AvailableAgent) InstalledAgent {

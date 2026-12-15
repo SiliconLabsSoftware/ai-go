@@ -16,7 +16,7 @@ See [README.md](./README.md) for package summaries, server/API-key setup, and re
 | ----------------- | ----------------------------------------------------------------------- |
 | `ai_llm/`         | Server registry, `LlmContext`, vLLM/OpenAI-compatible client, embeddings |
 | `ai_util/`        | CLI helpers: print/extract responses, file-edit prompt builders         |
-| `ai_agent/`       | Agent backends (Cursor, Copilot, Claude, Codex, OpenCode, dummy, etc.)  |
+| `ai_agent/`       | Agent backends (Cursor, Copilot, Claude, Codex, OpenCode, unthinking, etc.) |
 | `ai_elicit/`      | MCP elicitation helpers (`package elicit`)                              |
 | `ai_marketplace/` | `ai-package.json`, plugin sync, and agent marketplace catalogs          |
 | `VERSION`         | Semver `X.Y.Z` (no `v` prefix); must match release tags                 |

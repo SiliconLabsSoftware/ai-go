@@ -16,7 +16,7 @@ Functions related to making elicitation requests and then parsing said responses
 
 
 <a name="ElicitationContainer"></a>
-## type [ElicitationContainer](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_elicit/elicitations.go#L15>)
+## type [ElicitationContainer](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_elicit/elicitations.go#L19>)
 
 encapsulates elicitation functions under a single umbrella.
 
@@ -31,7 +31,7 @@ var Elicitation ElicitationContainer
 ```
 
 <a name="ElicitationContainer.MakeChooseOneOfMany"></a>
-### func \(ElicitationContainer\) [MakeChooseOneOfMany](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_elicit/elicitations.go#L24>)
+### func \(ElicitationContainer\) [MakeChooseOneOfMany](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_elicit/elicitations.go#L28>)
 
 ```go
 func (ElicitationContainer) MakeChooseOneOfMany(description string, title string, choices []string) *mcp.ElicitParams
@@ -40,7 +40,7 @@ func (ElicitationContainer) MakeChooseOneOfMany(description string, title string
 Creates a multiple choice elicitation request \(enum\) according to MCP elicitation spec. This is intended for when there isn't really a clean 'string' enum and the caller is expecting to just map back which index of the passed slice the user is interested in. Presents the choices as strings but internally handles string\-to\-int conversions for internal data. This elicitation parameter should be used via the mcp.ServerSession.Elicit or similar functions.
 
 <a name="ElicitationContainer.ParseChooseOneOfMany"></a>
-### func \(ElicitationContainer\) [ParseChooseOneOfMany](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_elicit/elicitations.go#L60>)
+### func \(ElicitationContainer\) [ParseChooseOneOfMany](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_elicit/elicitations.go#L64>)
 
 ```go
 func (ElicitationContainer) ParseChooseOneOfMany(result *mcp.ElicitResult) (int, error)

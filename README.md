@@ -11,7 +11,7 @@ Go module **`github.com/SiliconLabsSoftware/ai-go`** for calling OpenAI-compatib
 |------------|------|
 | **`ai_llm`** | Server registry, `LlmContext` abstraction, vLLM/OpenAI-style client (completions, embeddings, raw JSON calls), embedding structs, and vector distance helpers. |
 | **`ai_util`**  | CLI-oriented helpers: print prompts/responses/embeddings, extract message content from completion JSON, and multi-file “apply this instruction” prompt builders. |
-| **`ai_agent`** | Agent backends (Cursor, Copilot, Claude, Codex, OpenCode, dummy, and related helpers). |
+| **`ai_agent`** | Agent backends (Cursor, Copilot, Claude, Codex, OpenCode, unthinking test agent, and related helpers). |
 | **`ai_elicit`** | MCP elicitation request helpers. |
 | **`ai_marketplace`** | `ai-package.json` load/sync, Agent Plugin tree copy, and marketplace catalog rewrite for Cursor and other agents. |
 
@@ -117,4 +117,4 @@ See [CONTRIBUTING.md](.github/CONTRIBUTING.md). Community behaviour is governed 
 
 ## License
 
-Licensed under the [Apache License 2.0](./LICENSE.md). Source file headers may also carry Silicon Labs copyright notices.
+Licensed under the [Zlib License](./LICENSE.md). Source file headers carry `SPDX-License-Identifier: Zlib` and Silicon Labs copyright notices.

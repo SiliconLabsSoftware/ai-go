@@ -6,12 +6,6 @@
 import "github.com/SiliconLabsSoftware/ai-go/ai_llm"
 ```
 
-Copyright © 2026 Silicon Labs.
-
-Copyright © 2026 Silicon Labs.
-
-Copyright © 2024 Silicon Labs.
-
 ## Index
 
 - [func EuclidianDistance\(x \[\]float64, y \[\]float64\) \(float64, error\)](<#EuclidianDistance>)
@@ -34,7 +28,7 @@ Copyright © 2024 Silicon Labs.
 
 
 <a name="EuclidianDistance"></a>
-## func [EuclidianDistance](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/type.go#L81>)
+## func [EuclidianDistance](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/type.go#L85>)
 
 ```go
 func EuclidianDistance(x []float64, y []float64) (float64, error)
@@ -43,7 +37,7 @@ func EuclidianDistance(x []float64, y []float64) (float64, error)
 
 
 <a name="HttpTimeoutSeconds"></a>
-## func [HttpTimeoutSeconds](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/http_common.go#L26>)
+## func [HttpTimeoutSeconds](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/http_common.go#L27>)
 
 ```go
 func HttpTimeoutSeconds() int
@@ -52,7 +46,7 @@ func HttpTimeoutSeconds() int
 
 
 <a name="InitServers"></a>
-## func [InitServers](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/server.go#L20>)
+## func [InitServers](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/server.go#L24>)
 
 ```go
 func InitServers(fallback []byte) error
@@ -61,7 +55,7 @@ func InitServers(fallback []byte) error
 InitServers installs the server registry from fallback, which is a JSON array of LlmServer values. Precedence is SILABS\_SERVERS\_JSON, then a silabs\-servers.json file in the working directory, then fallback. When OLLAMA\_HOST is set, an extra entry named "ollama" \(alias "o"\) is appended. An empty registry is valid. Callers that never invoke InitServers see no servers.
 
 <a name="PrintServers"></a>
-## func [PrintServers](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/server.go#L109>)
+## func [PrintServers](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/server.go#L113>)
 
 ```go
 func PrintServers()
@@ -70,7 +64,7 @@ func PrintServers()
 
 
 <a name="SetHttpTimeoutSeconds"></a>
-## func [SetHttpTimeoutSeconds](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/http_common.go#L22>)
+## func [SetHttpTimeoutSeconds](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/http_common.go#L23>)
 
 ```go
 func SetHttpTimeoutSeconds(seconds int)
@@ -79,7 +73,7 @@ func SetHttpTimeoutSeconds(seconds int)
 
 
 <a name="GaspAllEmbs"></a>
-## type [GaspAllEmbs](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/type.go#L68-L70>)
+## type [GaspAllEmbs](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/type.go#L72-L74>)
 
 
 
@@ -90,7 +84,7 @@ type GaspAllEmbs struct {
 ```
 
 <a name="GaspEmb"></a>
-## type [GaspEmb](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/type.go#L72-L79>)
+## type [GaspEmb](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/type.go#L76-L83>)
 
 
 
@@ -106,7 +100,7 @@ type GaspEmb struct {
 ```
 
 <a name="GaspEmb.EuclidianDistance"></a>
-### func \(\*GaspEmb\) [EuclidianDistance](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/type.go#L92>)
+### func \(\*GaspEmb\) [EuclidianDistance](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/type.go#L96>)
 
 ```go
 func (src *GaspEmb) EuclidianDistance(dest []float64) (float64, error)
@@ -115,7 +109,7 @@ func (src *GaspEmb) EuclidianDistance(dest []float64) (float64, error)
 
 
 <a name="LlmContext"></a>
-## type [LlmContext](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/type.go#L54-L66>)
+## type [LlmContext](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/type.go#L58-L70>)
 
 Toplevel context for a specific LLM. This interface represents the abstraction of a specific LLM server type and instance.
 
@@ -136,7 +130,7 @@ type LlmContext interface {
 ```
 
 <a name="CreateOllamaServerContext"></a>
-### func [CreateOllamaServerContext](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/ollama.go#L35>)
+### func [CreateOllamaServerContext](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/ollama.go#L36>)
 
 ```go
 func CreateOllamaServerContext(serverConfig *LlmServer, languageModel string, embeddingModel string) LlmContext
@@ -145,7 +139,7 @@ func CreateOllamaServerContext(serverConfig *LlmServer, languageModel string, em
 
 
 <a name="CreateServerContext"></a>
-### func [CreateServerContext](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/server.go#L82>)
+### func [CreateServerContext](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/server.go#L86>)
 
 ```go
 func CreateServerContext(server string, languageModel string, embeddingModel string) (LlmContext, error)
@@ -154,7 +148,7 @@ func CreateServerContext(server string, languageModel string, embeddingModel str
 Depending on passed "server" alias or address, this creates a server context.
 
 <a name="CreateVllmServerContext"></a>
-### func [CreateVllmServerContext](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/vllm.go#L36>)
+### func [CreateVllmServerContext](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/vllm.go#L37>)
 
 ```go
 func CreateVllmServerContext(serverConfig *LlmServer, languageModel string, embeddingModel string) LlmContext
@@ -163,7 +157,7 @@ func CreateVllmServerContext(serverConfig *LlmServer, languageModel string, embe
 
 
 <a name="LlmHostType"></a>
-## type [LlmHostType](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/type.go#L13>)
+## type [LlmHostType](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/type.go#L17>)
 
 LlmHostType identifies the backend protocol / runtime for an LLM server.
 
@@ -181,7 +175,7 @@ const (
 ```
 
 <a name="LlmHostType.MarshalJSON"></a>
-### func \(LlmHostType\) [MarshalJSON](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/type.go#L38>)
+### func \(LlmHostType\) [MarshalJSON](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/type.go#L42>)
 
 ```go
 func (h LlmHostType) MarshalJSON() ([]byte, error)
@@ -190,7 +184,7 @@ func (h LlmHostType) MarshalJSON() ([]byte, error)
 
 
 <a name="LlmHostType.UnmarshalJSON"></a>
-### func \(\*LlmHostType\) [UnmarshalJSON](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/type.go#L20>)
+### func \(\*LlmHostType\) [UnmarshalJSON](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/type.go#L24>)
 
 ```go
 func (h *LlmHostType) UnmarshalJSON(data []byte) error
@@ -199,7 +193,7 @@ func (h *LlmHostType) UnmarshalJSON(data []byte) error
 
 
 <a name="LlmServer"></a>
-## type [LlmServer](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/type.go#L43-L51>)
+## type [LlmServer](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/type.go#L47-L55>)
 
 Individual server
 
@@ -216,7 +210,7 @@ type LlmServer struct {
 ```
 
 <a name="DefaultServer"></a>
-### func [DefaultServer](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/server.go#L74>)
+### func [DefaultServer](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/server.go#L78>)
 
 ```go
 func DefaultServer() *LlmServer
