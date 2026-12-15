@@ -228,11 +228,38 @@ func Load(path string) (File, error) {
 	return file, nil
 }
 
+// SyncOptions changes how remote plugin sources are fetched.
+type SyncOptions struct {
+	// Branch is a Git branch or tag cloned from remote sources. It does not
+	// apply to local-path sources or to plugins whose source is "here".
+	Branch string
+}
+
+// syncBranch returns the branch from the first SyncOptions that sets one.
+// A leading "-" is rejected so the value cannot be read as a git option.
+func syncBranch(opts []SyncOptions) (string, error) {
+	branch := ""
+	for _, opt := range opts {
+		if b := strings.TrimSpace(opt.Branch); b != "" {
+			branch = b
+			break
+		}
+	}
+	if strings.HasPrefix(branch, "-") {
+		return "", fmt.Errorf("sync: invalid branch %q", branch)
+	}
+	return branch, nil
+}
+
 // SyncAll runs SyncOne for every published plugin, each in its own goroutine.
 // Unpublished plugins are left alone on disk. When every copy succeeds, each
 // marketplace catalog is fully rewritten from the ai-package.json envelope and
 // the published plugins that have a usable destination copy.
-func SyncAll(file File, out io.Writer) error {
+func SyncAll(file File, out io.Writer, opts ...SyncOptions) error {
+	branch, err := syncBranch(opts)
+	if err != nil {
+		return err
+	}
 	published := PublishedPlugins(file)
 	var wg sync.WaitGroup
 	var mu sync.Mutex
@@ -241,7 +268,7 @@ func SyncAll(file File, out io.Writer) error {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			errs[i] = SyncOne(file, published[i], out, &mu)
+			errs[i] = syncOne(file, published[i], out, &mu, branch)
 		}(i)
 	}
 	wg.Wait()
@@ -262,8 +289,12 @@ func SyncAll(file File, out io.Writer) error {
 // It does not write plugin files or marketplace catalogs.
 // When nothing would change, it prints "Everything is synchronized."
 // Otherwise it prints the differences and returns ErrNotSynchronized.
-func SyncTest(file File, out io.Writer) error {
-	problems, warnings, err := syncDrift(file)
+func SyncTest(file File, out io.Writer, opts ...SyncOptions) error {
+	branch, err := syncBranch(opts)
+	if err != nil {
+		return err
+	}
+	problems, warnings, err := syncDrift(file, branch)
 	if err != nil {
 		writeSourceWarnings(out, warnings)
 		return err
@@ -287,14 +318,14 @@ func SyncTest(file File, out io.Writer) error {
 // warnings are plugin sources that could not be reached. Those plugins are
 // left as they are on disk and omitted from regenerated catalogs when no
 // destination copy exists.
-func syncDrift(file File) ([]string, []string, error) {
+func syncDrift(file File, branch string) ([]string, []string, error) {
 	var problems []string
 	var warnings []string
 	published := PublishedPlugins(file)
 	manifests := make([]pluginManifest, 0, len(published))
 	seen := make(map[string]struct{}, len(published))
 	for _, plugin := range published {
-		manifest, dirty, cleanup, err := inspectPlugin(file, plugin)
+		manifest, dirty, cleanup, err := inspectPlugin(file, plugin, branch)
 		if cleanup != nil {
 			defer cleanup()
 		}
@@ -333,7 +364,7 @@ func syncDrift(file File) ([]string, []string, error) {
 // inspectPlugin reports whether a copy would change the destination.
 // The manifest is the plugin.json SyncAll would use afterwards: the
 // destination for a "here" plugin, and the source for every other plugin.
-func inspectPlugin(file File, plugin Plugin) (pluginManifest, bool, func(), error) {
+func inspectPlugin(file File, plugin Plugin, branch string) (pluginManifest, bool, func(), error) {
 	if strings.TrimSpace(plugin.Source) == "here" {
 		if len(file.Marketplaces) == 0 {
 			return pluginManifest{}, false, nil, nil
@@ -341,7 +372,7 @@ func inspectPlugin(file File, plugin Plugin) (pluginManifest, bool, func(), erro
 		manifest, err := loadPluginManifest(file.Root, plugin)
 		return manifest, false, nil, err
 	}
-	src, cleanup, err := resolveSource(file.Root, plugin.Source)
+	src, cleanup, err := resolveSource(file.Root, plugin.Source, branch)
 	if errors.Is(err, errSourceMissing) {
 		return pluginManifest{}, false, cleanup, err
 	}
@@ -502,7 +533,11 @@ func sameFileBytes(left, right string) (bool, error) {
 // When the copy succeeds (or the plugin is unpublished), every marketplace
 // catalog is fully rewritten from the ai-package.json envelope and all
 // published plugins with a usable destination copy.
-func SyncPlugin(file File, x string, out io.Writer) error {
+func SyncPlugin(file File, x string, out io.Writer, opts ...SyncOptions) error {
+	branch, err := syncBranch(opts)
+	if err != nil {
+		return err
+	}
 	matches := make([]Plugin, 0, 1)
 	for _, plugin := range file.Plugins {
 		if plugin.Name == x || aliasMatch(plugin.Alias, x) {
@@ -520,7 +555,7 @@ func SyncPlugin(file File, x string, out io.Writer) error {
 		return syncMarketplaces(file, catalogPlugins(file.Root, PublishedPlugins(file)), out)
 	}
 	var mu sync.Mutex
-	err := SyncOne(file, matches[0], out, &mu)
+	err = syncOne(file, matches[0], out, &mu, branch)
 	if errors.Is(err, errSourceMissing) {
 		if destManifestAvailable(file.Root, matches[0]) {
 			if err := syncMarketplaces(file, catalogPlugins(file.Root, PublishedPlugins(file)), out); err != nil {
@@ -548,15 +583,20 @@ func catalogPlugins(root string, plugins []Plugin) []Plugin {
 	return out
 }
 
-// SyncOne syncs a single plugin entry.
+// SyncOne syncs a single plugin entry from its default branch.
 func SyncOne(file File, plugin Plugin, out io.Writer, mu *sync.Mutex) error {
+	return syncOne(file, plugin, out, mu, "")
+}
+
+// syncOne syncs a single plugin entry. branch applies only to remote sources.
+func syncOne(file File, plugin Plugin, out io.Writer, mu *sync.Mutex, branch string) error {
 	if strings.TrimSpace(plugin.Source) == "here" {
 		mu.Lock()
 		fmt.Fprintln(out, emsg(w_go.EmojiCheck, "This plugin root source is right here. Nothing to do!"))
 		mu.Unlock()
 		return nil
 	}
-	src, cleanup, err := resolveSource(file.Root, plugin.Source)
+	src, cleanup, err := resolveSource(file.Root, plugin.Source, branch)
 	if cleanup != nil {
 		defer cleanup()
 	}
@@ -605,13 +645,13 @@ func resolveDest(root, path string) (string, error) {
 	return filepath.Abs(filepath.Join(root, path))
 }
 
-func resolveSource(root, source string) (string, func(), error) {
+func resolveSource(root, source, branch string) (string, func(), error) {
 	source = strings.TrimSpace(source)
 	if source == "" {
 		return "", nil, fmt.Errorf("plugin source is empty")
 	}
 	if isRemote(source) {
-		dir, err := fetchRemote(source)
+		dir, err := fetchRemote(source, branch)
 		if err != nil {
 			return "", nil, err
 		}
@@ -642,13 +682,19 @@ func isRemote(source string) bool {
 	return strings.Contains(source, "://") || strings.HasPrefix(source, "git@")
 }
 
-func fetchRemote(source string) (string, error) {
+func fetchRemote(source, branch string) (string, error) {
 	parent, err := os.MkdirTemp("", "slap-sync-")
 	if err != nil {
 		return "", err
 	}
 	dest := filepath.Join(parent, "src")
-	cmd := exec.Command("git", "clone", "--depth", "1", source, dest)
+	args := []string{"clone", "--depth", "1"}
+	if branch != "" {
+		// The = form keeps the branch value from being read as a separate option.
+		args = append(args, "--branch="+branch)
+	}
+	args = append(args, source, dest)
+	cmd := exec.Command("git", args...)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		_ = os.RemoveAll(parent)
