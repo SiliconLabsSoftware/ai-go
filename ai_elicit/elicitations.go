@@ -60,7 +60,7 @@ func (ElicitationContainer) MakeChooseOneOfMany(description string, title string
 // Parses an elicit response with the expectation that the response came from a multiple choice elicit request
 // (such as one created from MakeChooseOneOfMany). Returns the index corresponding to the choices slice the user picked
 // based on the original 'MakeChooseOneOfMany' call, or an error if the user did not accept this elicitation action, or
-// if the client response was somehow faulty and did not properly follow MCP elicitation protocol.
+// if the client response did not follow the MCP elicitation protocol.
 func (ElicitationContainer) ParseChooseOneOfMany(result *mcp.ElicitResult) (int, error) {
 	// Handle user response
 	if result.Action != "accept" {

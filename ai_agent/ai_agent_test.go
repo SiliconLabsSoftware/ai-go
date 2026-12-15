@@ -361,8 +361,8 @@ func TestUnthinkingAgentMcpServerLifecycle(t *testing.T) {
 	t.Setenv("HOME", tmpDir)
 	defer os.Setenv("HOME", origHome)
 
-	viDir := filepath.Join(tmpDir, ".silabs", ".unthinking")
-	if err := os.MkdirAll(viDir, 0755); err != nil {
+	unthinkingDir := filepath.Join(tmpDir, ".silabs", ".unthinking")
+	if err := os.MkdirAll(unthinkingDir, 0755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -455,8 +455,8 @@ func TestUnthinkingAgentAddMcpServerEmptyName(t *testing.T) {
 func TestUnthinkingAgentAddMcpServerUnsupportedType(t *testing.T) {
 	tmpDir := t.TempDir()
 	t.Setenv("HOME", tmpDir)
-	viDir := filepath.Join(tmpDir, ".silabs", ".unthinking")
-	os.MkdirAll(viDir, 0755)
+	unthinkingDir := filepath.Join(tmpDir, ".silabs", ".unthinking")
+	os.MkdirAll(unthinkingDir, 0755)
 
 	d := newUnthinkingAgent()
 	server := &McpServer{Name: "bad", Type: McpServerType("websocket")}
@@ -469,9 +469,9 @@ func TestUnthinkingAgentAddMcpServerUnsupportedType(t *testing.T) {
 func TestUnthinkingAgentListMcpServersBadJSON(t *testing.T) {
 	tmpDir := t.TempDir()
 	t.Setenv("HOME", tmpDir)
-	viDir := filepath.Join(tmpDir, ".silabs", ".unthinking")
-	os.MkdirAll(viDir, 0755)
-	os.WriteFile(filepath.Join(viDir, "mcp.json"), []byte("{invalid json"), 0644)
+	unthinkingDir := filepath.Join(tmpDir, ".silabs", ".unthinking")
+	os.MkdirAll(unthinkingDir, 0755)
+	os.WriteFile(filepath.Join(unthinkingDir, "mcp.json"), []byte("{invalid json"), 0644)
 
 	d := newUnthinkingAgent()
 	_, err := d.ListMcpServers()

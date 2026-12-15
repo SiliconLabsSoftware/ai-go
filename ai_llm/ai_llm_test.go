@@ -131,25 +131,25 @@ func TestExtractEmbeddings(t *testing.T) {
 	}
 }
 
-func TestEuclidianDistance(t *testing.T) {
+func TestEuclideanDistance(t *testing.T) {
 	a := []float64{0, 0}
 	b := []float64{3, 4}
-	d, err := EuclidianDistance(a, b)
+	d, err := EuclideanDistance(a, b)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if d != 5 {
 		t.Fatalf("distance = %v, want 5", d)
 	}
-	_, err = EuclidianDistance(a, []float64{1})
+	_, err = EuclideanDistance(a, []float64{1})
 	if err == nil {
 		t.Fatal("expected error for length mismatch")
 	}
 }
 
-func TestEuclidianDistanceGaspEmb(t *testing.T) {
+func TestEuclideanDistanceGaspEmb(t *testing.T) {
 	e := &GaspEmb{Embeddings: []float64{0, 0}}
-	d, err := e.EuclidianDistance([]float64{0, 5})
+	d, err := e.EuclideanDistance([]float64{0, 5})
 	if err != nil {
 		t.Fatal(err)
 	}

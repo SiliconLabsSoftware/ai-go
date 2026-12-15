@@ -46,8 +46,8 @@ var unthinkingPlaceholderCost = 0.01
 
 // NewAgentStatistics returns statistics for a completed agent run. Unknown fields (tokens, cost) use placeholder values until filled in.
 func NewAgentStatistics(duration time.Duration) AgentStatistics {
-	unthinkingPlaceholderCost += 0.01 // each next request is one penny more
-	unthinkingPlaceholderTokenCount++ // each next request is 1 token more than the previous one, starting at 1
+	unthinkingPlaceholderCost += 0.01 // increment placeholder cost for each subsequent request
+	unthinkingPlaceholderTokenCount++ // increment placeholder token count for each subsequent request
 	return simpleAgentStatistics{
 		duration:         duration,
 		inputTokens:      unthinkingPlaceholderTokenCount,

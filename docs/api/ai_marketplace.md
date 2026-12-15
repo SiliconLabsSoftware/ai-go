@@ -38,7 +38,7 @@ Package ai\_marketplace reads ai\-package.json and syncs Agent Plugin marketplac
 var ErrNotSynchronized = errors.New("sync: repository is not synchronized")
 ```
 
-<a name="NoEmoji"></a>NoEmoji selects the ASCII fallbacks from w\_go when printing sync progress. Callers such as the slap CLI set this from \-\-no\-emoji.
+<a name="NoEmoji"></a>NoEmoji selects the ASCII fallbacks from w\_go when printing sync progress. Callers typically set this from a \-\-no\-emoji flag.
 
 ```go
 var NoEmoji bool

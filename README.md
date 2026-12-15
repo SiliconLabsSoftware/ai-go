@@ -43,7 +43,7 @@ HTTP calls use a package-level timeout (default **600** seconds); adjust with `S
 
 Embedding extraction from JSON uses **`ExtractEmbeddings`** on a `gjson.Result` shaped like OpenAI’s embeddings response.
 
-Types **`GaspEmb`** / **`GaspAllEmbs`** hold cached embedding metadata (path, hash, server, model, timestamp, vector). **`EuclidianDistance`** compares embedding vectors (and **`GaspEmb.EuclidianDistance`** compares a stored vector to another).
+Types **`GaspEmb`** / **`GaspAllEmbs`** hold cached embedding metadata (path, hash, server, model, timestamp, vector). **`EuclideanDistance`** compares embedding vectors (and **`GaspEmb.EuclideanDistance`** compares a stored vector to another).
 
 ## Helpers (`ai_util`)
 

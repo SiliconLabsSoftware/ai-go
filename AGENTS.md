@@ -66,4 +66,4 @@ Bump only the patch segment unless the user asks for a minor/major bump.
 
 - Library API changes affect consumers — prefer additive, backward-compatible changes.
 - After behavioral changes, run `go test` for the touched package at minimum (`go test ./ai_llm/`, etc.).
-- Do not commit `go.work` / local replace hacks into this module; consumers use workspaces.
+- Do not commit `go.work` or local `replace` directives into this module; consumers use workspaces.

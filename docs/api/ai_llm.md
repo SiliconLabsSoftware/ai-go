@@ -8,14 +8,14 @@ import "github.com/SiliconLabsSoftware/ai-go/ai_llm"
 
 ## Index
 
-- [func EuclidianDistance\(x \[\]float64, y \[\]float64\) \(float64, error\)](<#EuclidianDistance>)
+- [func EuclideanDistance\(x \[\]float64, y \[\]float64\) \(float64, error\)](<#EuclideanDistance>)
 - [func HttpTimeoutSeconds\(\) int](<#HttpTimeoutSeconds>)
 - [func InitServers\(fallback \[\]byte\) error](<#InitServers>)
 - [func PrintServers\(\)](<#PrintServers>)
 - [func SetHttpTimeoutSeconds\(seconds int\)](<#SetHttpTimeoutSeconds>)
 - [type GaspAllEmbs](<#GaspAllEmbs>)
 - [type GaspEmb](<#GaspEmb>)
-  - [func \(src \*GaspEmb\) EuclidianDistance\(dest \[\]float64\) \(float64, error\)](<#GaspEmb.EuclidianDistance>)
+  - [func \(src \*GaspEmb\) EuclideanDistance\(dest \[\]float64\) \(float64, error\)](<#GaspEmb.EuclideanDistance>)
 - [type LlmContext](<#LlmContext>)
   - [func CreateOllamaServerContext\(serverConfig \*LlmServer, languageModel string, embeddingModel string\) LlmContext](<#CreateOllamaServerContext>)
   - [func CreateServerContext\(server string, languageModel string, embeddingModel string\) \(LlmContext, error\)](<#CreateServerContext>)
@@ -27,11 +27,11 @@ import "github.com/SiliconLabsSoftware/ai-go/ai_llm"
   - [func DefaultServer\(\) \*LlmServer](<#DefaultServer>)
 
 
-<a name="EuclidianDistance"></a>
-## func [EuclidianDistance](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/type.go#L85>)
+<a name="EuclideanDistance"></a>
+## func [EuclideanDistance](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/type.go#L85>)
 
 ```go
-func EuclidianDistance(x []float64, y []float64) (float64, error)
+func EuclideanDistance(x []float64, y []float64) (float64, error)
 ```
 
 
@@ -99,11 +99,11 @@ type GaspEmb struct {
 }
 ```
 
-<a name="GaspEmb.EuclidianDistance"></a>
-### func \(\*GaspEmb\) [EuclidianDistance](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/type.go#L96>)
+<a name="GaspEmb.EuclideanDistance"></a>
+### func \(\*GaspEmb\) [EuclideanDistance](<https://github.com/SiliconLabsSoftware/ai-go/blob/main/ai_llm/type.go#L96>)
 
 ```go
-func (src *GaspEmb) EuclidianDistance(dest []float64) (float64, error)
+func (src *GaspEmb) EuclideanDistance(dest []float64) (float64, error)
 ```
 
 

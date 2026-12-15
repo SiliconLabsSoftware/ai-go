@@ -82,7 +82,7 @@ func (c *OpenCodeAgent) Setup(f *w_go.FeedbackStyle) error {
 	if err != nil {
 		return err
 	}
-	// Create an empty auth.json file if it doesn't exist, to ensure that the user can safely run `opencode auth` without having to worry about missing files.
+	// Create an empty auth.json file if it does not exist, so `opencode auth` can run without a missing-file error.
 	if _, statErr := os.Stat(authPath); statErr != nil {
 		if os.IsNotExist(statErr) {
 			if err := os.MkdirAll(filepath.Dir(authPath), 0o755); err != nil {
@@ -90,7 +90,7 @@ func (c *OpenCodeAgent) Setup(f *w_go.FeedbackStyle) error {
 			}
 			token := os.Getenv("SILABS_LITELLM_TOKEN")
 			if token == "" {
-				fmt.Printf("SILABS_LITELLM_TOKEN environment variable is not present, skipping writing authorization file.")
+				fmt.Println("SILABS_LITELLM_TOKEN environment variable is not present; skipping authorization file.")
 			} else {
 				defaultAuth := fmt.Sprintf(
 					`{
@@ -112,7 +112,7 @@ func (c *OpenCodeAgent) Setup(f *w_go.FeedbackStyle) error {
 	//   ~/.config/opencode/opencode.json
 	// If the file (or its parent directories) do not exist yet, create them and
 	// write a default configuration template so that other helpers expecting a
-	// config file can safelopeny read/modify it.
+	// config file can safely read/modify it.
 	cfgPath, err := opencodeConfigPath()
 	if err != nil {
 		return err
@@ -121,8 +121,8 @@ func (c *OpenCodeAgent) Setup(f *w_go.FeedbackStyle) error {
 	if err := os.MkdirAll(filepath.Dir(cfgPath), 0o755); err != nil {
 		return err
 	}
-	// Only create the file if it does not already exist, to avoid clobbering any
-	// user-specific configuration that might be present.
+	// Only create the file if it does not already exist, to avoid overwriting
+	// existing user configuration.
 	if _, statErr := os.Stat(cfgPath); statErr != nil {
 		if os.IsNotExist(statErr) {
 			// Multiline raw string literal containing the default JSON

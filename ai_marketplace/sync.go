@@ -23,7 +23,7 @@ import (
 )
 
 // NoEmoji selects the ASCII fallbacks from w_go when printing sync progress.
-// Callers such as the slap CLI set this from --no-emoji.
+// Callers typically set this from a --no-emoji flag.
 var NoEmoji bool
 
 func emoji(e w_go.EmojiType) string {

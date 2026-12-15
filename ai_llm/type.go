@@ -82,7 +82,7 @@ type GaspEmb struct {
 	Embeddings      []float64 `json:"embeddings"`
 }
 
-func EuclidianDistance(x []float64, y []float64) (float64, error) {
+func EuclideanDistance(x []float64, y []float64) (float64, error) {
 	sum := 0.0
 	if len(x) != len(y) {
 		return -1, fmt.Errorf("vectors must have the same length")
@@ -93,6 +93,6 @@ func EuclidianDistance(x []float64, y []float64) (float64, error) {
 	return math.Sqrt(sum), nil
 }
 
-func (src *GaspEmb) EuclidianDistance(dest []float64) (float64, error) {
-	return EuclidianDistance(src.Embeddings, dest)
+func (src *GaspEmb) EuclideanDistance(dest []float64) (float64, error) {
+	return EuclideanDistance(src.Embeddings, dest)
 }
