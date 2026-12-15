@@ -1,7 +1,6 @@
-/*
-Copyright © 2026 Silicon Labs
-Author: timotej.ecimovic@silabs.com
-*/
+// SPDX-License-Identifier: Zlib
+//
+// Copyright (c) 2026 Silicon Labs
 
 package ai_agent
 

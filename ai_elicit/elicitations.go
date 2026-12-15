@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: Zlib
+//
+// Copyright (c) 2026 Silicon Labs
+
 // Functions related to making elicitation requests and then parsing said responses. These are primarily a layer above
 // raw JSON construction to make using them easier. All these are based on the latest ACCEPTED MCP elicitation spec,
 // found here: https://modelcontextprotocol.io/specification/2025-11-25/client/elicitation

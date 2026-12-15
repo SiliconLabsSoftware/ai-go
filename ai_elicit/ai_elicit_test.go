@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: Zlib
+//
+// Copyright (c) 2026 Silicon Labs
+
 package elicit
 
 import (

@@ -1,6 +1,7 @@
-/*
-Copyright © 2024 Silicon Labs.
-*/
+// SPDX-License-Identifier: Zlib
+//
+// Copyright (c) 2026 Silicon Labs
+
 package ai_llm
 
 import (

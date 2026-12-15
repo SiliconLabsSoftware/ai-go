@@ -1,6 +1,6 @@
-/*
-Copyright © 2026 Silicon Labs
-*/
+// SPDX-License-Identifier: Zlib
+//
+// Copyright (c) 2026 Silicon Labs
 
 // Package ai_marketplace reads ai-package.json and syncs Agent Plugin
 // marketplaces for coding agents (Cursor, Copilot, Claude, Codex, and similar).
