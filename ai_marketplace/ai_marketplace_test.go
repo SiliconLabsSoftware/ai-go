@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -288,6 +289,149 @@ func writeSyncPlugin(t *testing.T, dir, name, skill string) {
 	}
 	if err := os.WriteFile(filepath.Join(skillDir, "SKILL.md"), []byte(skill), 0o644); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func runGit(t *testing.T, dir string, args ...string) {
+	t.Helper()
+	full := append([]string{"-c", "user.name=test", "-c", "user.email=test@example.com"}, args...)
+	cmd := exec.Command("git", full...)
+	cmd.Dir = dir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("git %v: %v\n%s", args, err, out)
+	}
+}
+
+// makeBranchedRemote creates a local git repo whose default branch has the
+// skill text "main" and whose "feature" branch has the skill text "feature".
+// It returns a file:// URL that git can clone.
+func makeBranchedRemote(t *testing.T) string {
+	t.Helper()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not available")
+	}
+	dir := t.TempDir()
+	writeSyncPlugin(t, dir, "remote-plugin", "main")
+	runGit(t, dir, "init")
+	runGit(t, dir, "add", "-A")
+	runGit(t, dir, "commit", "-m", "main")
+	runGit(t, dir, "checkout", "-b", "feature")
+	writeSyncPlugin(t, dir, "remote-plugin", "feature")
+	runGit(t, dir, "add", "-A")
+	runGit(t, dir, "commit", "-m", "feature")
+	runGit(t, dir, "checkout", "-")
+
+	p := filepath.ToSlash(dir)
+	if !strings.HasPrefix(p, "/") {
+		p = "/" + p
+	}
+	return "file://" + p
+}
+
+func writeBranchPackage(t *testing.T, root, source string) File {
+	t.Helper()
+	doc := `{
+  "plugins": [
+    {"path": "plugins/remote", "name": "remote-plugin", "alias": ["rem"], "source": "` + source + `"}
+  ]
+}`
+	pkg := filepath.Join(root, "ai-package.json")
+	if err := os.WriteFile(pkg, []byte(doc), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	file, err := Load(pkg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return file
+}
+
+func readSyncedSkill(t *testing.T, root string) string {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(root, "plugins", "remote", "skills", "demo", "SKILL.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
+}
+
+func TestSyncPluginUsesDefaultBranchWithoutOption(t *testing.T) {
+	url := makeBranchedRemote(t)
+	root := t.TempDir()
+	file := writeBranchPackage(t, root, url)
+
+	var out bytes.Buffer
+	if err := SyncPlugin(file, "rem", &out); err != nil {
+		t.Fatalf("sync: %v\n%s", err, out.String())
+	}
+	if got := readSyncedSkill(t, root); got != "main" {
+		t.Fatalf("skill=%q, want default branch content %q", got, "main")
+	}
+}
+
+func TestSyncPluginUsesBranchOption(t *testing.T) {
+	url := makeBranchedRemote(t)
+	root := t.TempDir()
+	file := writeBranchPackage(t, root, url)
+
+	var out bytes.Buffer
+	if err := SyncPlugin(file, "rem", &out, SyncOptions{Branch: "feature"}); err != nil {
+		t.Fatalf("sync: %v\n%s", err, out.String())
+	}
+	if got := readSyncedSkill(t, root); got != "feature" {
+		t.Fatalf("skill=%q, want feature branch content %q", got, "feature")
+	}
+}
+
+func TestSyncAllAndTestHonorBranchOption(t *testing.T) {
+	url := makeBranchedRemote(t)
+	root := t.TempDir()
+	file := writeBranchPackage(t, root, url)
+
+	var out bytes.Buffer
+	if err := SyncAll(file, &out, SyncOptions{Branch: "feature"}); err != nil {
+		t.Fatalf("sync all: %v\n%s", err, out.String())
+	}
+	if got := readSyncedSkill(t, root); got != "feature" {
+		t.Fatalf("after SyncAll skill=%q, want %q", got, "feature")
+	}
+
+	out.Reset()
+	if err := SyncTest(file, &out, SyncOptions{Branch: "feature"}); err != nil {
+		t.Fatalf("sync test with feature: %v\n%s", err, out.String())
+	}
+
+	out.Reset()
+	if err := SyncTest(file, &out); err == nil {
+		t.Fatalf("sync test on default branch should report drift from feature copy\n%s", out.String())
+	}
+}
+
+func TestSyncMissingBranchFails(t *testing.T) {
+	url := makeBranchedRemote(t)
+	root := t.TempDir()
+	file := writeBranchPackage(t, root, url)
+
+	var out bytes.Buffer
+	err := SyncPlugin(file, "rem", &out, SyncOptions{Branch: "does-not-exist"})
+	if err == nil {
+		t.Fatalf("expected error for missing branch\n%s", out.String())
+	}
+	if !strings.Contains(err.Error(), "does-not-exist") {
+		t.Fatalf("error should name the branch: %v", err)
+	}
+}
+
+func TestSyncRejectsBranchStartingWithDash(t *testing.T) {
+	root := t.TempDir()
+	file := writeBranchPackage(t, root, "file:///unused")
+
+	var out bytes.Buffer
+	if err := SyncPlugin(file, "rem", &out, SyncOptions{Branch: "--upload-pack=evil"}); err == nil {
+		t.Fatal("expected invalid branch error")
+	}
+	if err := SyncAll(file, &out, SyncOptions{Branch: "-x"}); err == nil {
+		t.Fatal("expected invalid branch error from SyncAll")
 	}
 }
 
