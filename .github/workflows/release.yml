@@ -1,0 +1,53 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]*.[0-9]*.[0-9]*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Create release
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v5
+
+      - name: 🐹 Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: 🛠️ Build all packages
+        run: go build -v ./...
+
+      - name: 🩺 Run all unit tests
+        run: go test ./...
+
+      - name: 📋 Validate tag and VERSION file
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          if [[ ! "${TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag must be semantic version vX.Y.Z (digits only, e.g. v1.2.3)"
+            exit 1
+          fi
+          TAG_VER="${TAG#v}"
+          FILE_VER="$(tr -d '[:space:]' < VERSION)"
+          if [[ "${FILE_VER}" != "${TAG_VER}" ]]; then
+            echo "::error::VERSION file contains '${FILE_VER}' but tag is '${TAG}' (expected VERSION to match ${TAG_VER})"
+            exit 1
+          fi
+
+      - name: 📦 Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

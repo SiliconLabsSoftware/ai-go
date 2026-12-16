@@ -1,0 +1,37 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compile and test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v5
+
+      - name: 🐹 Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: 🧹 Format check
+        run: test -z "$(gofmt -l .)"
+
+      - name: 🔬 Vet all packages
+        run: go vet ./...
+
+      - name: 🛠️ Build all packages
+        run: go build -v ./...
+
+      - name: 🩺 Run all unit tests
+        run: go test ./...
