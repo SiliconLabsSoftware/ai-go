@@ -3,11 +3,11 @@ module github.com/SiliconLabsSoftware/ai-go
 go 1.27.0
 
 require (
-	github.com/SiliconLabsSoftware/util-go v0.3.0
+	github.com/SiliconLabsSoftware/util-go v0.3.3
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/pelletier/go-toml/v2 v2.4.3
 	github.com/stretchr/testify v1.11.1
-	github.com/tidwall/gjson v1.21.3
+	github.com/tidwall/gjson v1.22.0
 )
 
 require (
@@ -20,11 +20,11 @@ require (
 	github.com/rogpeppe/go-internal v1.14.1 // indirect
 	github.com/segmentio/asm v1.2.1 // indirect
 	github.com/segmentio/encoding v0.5.4 // indirect
-	github.com/tidwall/match v1.2.0 // indirect
-	github.com/tidwall/pretty v1.3.1 // indirect
+	github.com/tidwall/match v1.2.2 // indirect
+	github.com/tidwall/pretty v1.3.2 // indirect
 	github.com/yosida95/uritemplate/v3 v3.0.2 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
-	golang.org/x/exp v0.0.0-20261214193729-c46b427933ef // indirect
+	golang.org/x/exp v0.0.0-20261221221335-b60be12c2001 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect

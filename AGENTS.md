@@ -19,7 +19,18 @@ See [README.md](./README.md) for package summaries, server/API-key setup, and re
 | `ai_agent/`       | Agent backends (Cursor, Copilot, Claude, Codex, OpenCode, unthinking, etc.) |
 | `ai_elicit/`      | MCP elicitation helpers (`package elicit`)                              |
 | `ai_marketplace/` | `ai-package.json`, plugin sync, and agent marketplace catalogs          |
+| `src-dev/`        | Dev/CI CLI (`go run ./src-dev …`); see **src-dev CLI** below             |
 | `VERSION`         | Semver `X.Y.Z` (no `v` prefix); must match release tags                 |
+
+## src-dev CLI
+
+Dev-time and CI-time logic for this repo belongs in [`src-dev/main.go`](./src-dev/main.go) (invoked as `go run ./src-dev …`). Prefer extending that CLI over adding ad-hoc scripts or workflow shell for the same jobs.
+
+- Put new commands/subcommands in `src-dev/` (keep entry via `main.go`; split helpers into sibling files in `src-dev/` only when needed).
+- **No Cobra, Viper, or other CLI frameworks** under `src-dev/`. Use plain `os.Args` (and stdlib only beyond this module’s own packages / existing deps). Do not add dependencies to `go.mod` just for `src-dev`.
+- Reusable library logic belongs in an appropriate package (for version checks, use `util-go/w_dev`); `src-dev` should call those APIs.
+
+Example: release tag vs `VERSION` is `go run ./src-dev version check <tag>` (used by `.github/workflows/release.yml`).
 
 ## Development commands
 
@@ -65,3 +76,4 @@ Bump only the patch segment unless the user asks for a minor/major bump.
 - Library API changes affect consumers — prefer additive, backward-compatible changes.
 - After behavioral changes, run `go test` for the touched package at minimum (`go test ./ai_llm/`, etc.).
 - Do not commit `go.work` or local `replace` directives into this module; consumers use workspaces.
+- Dev/CI tooling: extend `src-dev/` (plain Go, no Cobra/Viper); see **src-dev CLI**.

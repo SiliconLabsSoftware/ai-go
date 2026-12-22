@@ -100,7 +100,7 @@ CI runs the same targets on pushes and pull requests to `main`.
 
 Releases are created by the [`release`](.github/workflows/release.yml) workflow when you push a **semantic-version tag** `vX.Y.Z` (digits only, e.g. `v1.2.3`).
 
-1. **Set the version** in the root [`VERSION`](VERSION) file to `X.Y.Z` (no `v` prefix). The workflow compares this value to the tag: if they differ, the job fails and no GitHub release is created.
+1. **Set the version** in the root [`VERSION`](VERSION) file to `X.Y.Z` (no `v` prefix). The workflow runs `go run ./src-dev version check` (via `w_dev.MatchesVersion`); if the tag and `VERSION` differ, the job fails and no GitHub release is created.
 2. **Commit** the `VERSION` update (with any other release changes) on the branch you intend to tag.
 3. **Create and push the tag** from that commit, for example:
    ```bash
